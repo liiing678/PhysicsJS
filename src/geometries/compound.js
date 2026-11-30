@@ -67,6 +67,26 @@ Physics.geometry('compound', function( parent ){
             return this;
         },
 
+        /**
+         * CompoundGeometry#removeChild( geometry ) -> this
+         * - geometry (Geometry): The child geometry to remove.
+         *
+         * Remove a child geometry. Returns this for chaining.
+         **/
+        removeChild: function( geometry ){
+
+            this._aabb = null;
+
+            for ( var i = 0, l = this.children.length; i < l; i++ ) {
+                if ( this.children[ i ].g === geometry ){
+                    this.children.splice( i, 1 );
+                    return this;
+                }
+            }
+
+            return this;
+        },
+
         // extended
         aabb: function( angle ){
 

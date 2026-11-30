@@ -6201,6 +6201,26 @@ Physics.geometry('compound', function( parent ){
             return this;
         },
 
+        /**
+         * CompoundGeometry#removeChild( geometry ) -> this
+         * - geometry (Geometry): The child geometry to remove.
+         *
+         * Remove a child geometry. Returns this for chaining.
+         **/
+        removeChild: function( geometry ){
+
+            this._aabb = null;
+
+            for ( var i = 0, l = this.children.length; i < l; i++ ) {
+                if ( this.children[ i ].g === geometry ){
+                    this.children.splice( i, 1 );
+                    return this;
+                }
+            }
+
+            return this;
+        },
+
         // extended
         aabb: function( angle ){
 
@@ -6853,6 +6873,80 @@ Physics.body('compound', function( parent ){
             this.offset.zero();
             this.children = [];
             this.geometry.clear();
+
+            return this;
+        },
+
+        /**
+         * CompoundBody#removeChild( body ) -> this
+         * - body (Body): The child body to remove.
+         *
+         * Remove a child body. Recalculates mass, center of mass,
+         * moment of inertia, and geometry.
+         **/
+        removeChild: function( body ){
+
+            var idx = this.children.indexOf( body );
+            if ( idx === -1 ){
+                return this;
+            }
+
+            var remaining = this.children.slice();
+            remaining.splice( idx, 1 );
+
+            this.clear();
+            this.addChildren( remaining );
+
+            return this;
+        },
+
+        /**
+         * CompoundBody#replaceChild( oldBody, newBody ) -> this
+         * - oldBody (Body): The existing child to replace.
+         * - newBody (Body): The new child body to substitute in.
+         *
+         * Replace one child body with another at the same position.
+         *
+         * If the new body is invalid (missing geometry or mass),
+         * the compound is left unchanged.
+         *
+         * Recalculates mass, center of mass, moment of inertia,
+         * bounding box, and geometry so they all derive from the
+         * same updated compound.
+         **/
+        replaceChild: function( oldBody, newBody ){
+
+            if ( !newBody || !newBody.geometry || !newBody.mass ){
+                return this;
+            }
+
+            var idx = this.children.indexOf( oldBody );
+            if ( idx === -1 ){
+                return this;
+            }
+
+            var remaining = this.children.slice();
+            remaining.splice( idx, 1, newBody );
+
+            var snap = {
+                children: this.children.slice(),
+                mass: this.mass,
+                moi: this.moi,
+                offset: this.offset.clone(),
+                geomChildren: this.geometry.children.slice()
+            };
+
+            try {
+                this.clear();
+                this.addChildren( remaining );
+            } catch (e) {
+                this.clear();
+                this.children = snap.children;
+                this.mass = snap.mass;
+                this.moi = snap.moi;
+                this.offset.clone( snap.offset );
+                this.addChildren( snap.children );
+            }
 
             return this;
         },
