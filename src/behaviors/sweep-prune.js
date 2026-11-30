@@ -269,7 +269,7 @@ Physics.behavior('sweep-prune', function( parent ){
                 // determine which axis is the last we need to check
                 ,collisionFlag = 1 << (dof.z + 1) << (dof.y + 1) << (dof.x + 1)
                 ,encounters = this.encounters
-                ,enclen = 0
+                ,enclen
                 ,candidates = this.candidates
                 ;
 
@@ -277,6 +277,8 @@ Physics.behavior('sweep-prune', function( parent ){
             Physics.util.clearArray( candidates );
 
             for ( var xyz = 0; xyz < maxDof; ++xyz ){
+
+                enclen = 0;
 
                 // is the x coord
                 isX = (xyz === 0);
@@ -292,6 +294,10 @@ Physics.behavior('sweep-prune', function( parent ){
                     if ( bound.type ){
 
                         // is a max
+                        // skip orphaned trackers (defense against partial removal)
+                        if ( !tr1.body._world ){
+                            continue;
+                        }
 
                         j = enclen;
 
@@ -347,8 +353,10 @@ Physics.behavior('sweep-prune', function( parent ){
                     } else {
 
                         // is a min
-                        // just add this minimum to the encounters list
-                        enclen = encounters.push( tr1 );
+                        // only include if tracker is still active (defense against orphan intervals)
+                        if ( tr1.body._world ){
+                            encounters[ enclen++ ] = tr1;
+                        }
                     }
                 }
             }
@@ -439,6 +447,20 @@ Physics.behavior('sweep-prune', function( parent ){
                 ,count
                 ;
 
+            // remove stale pair entries for this body
+            var pairs = this.pairs;
+            for ( var key in pairs ){
+                if ( pairs.hasOwnProperty( key ) ){
+                    var pair = pairs[ key ];
+                    if ( pair.bodyA === body || pair.bodyB === body ){
+                        delete pairs[ key ];
+                    }
+                }
+            }
+
+            // clear stale candidates
+            Physics.util.clearArray( this.candidates );
+
             for ( var i = 0, l = trackedList.length; i < l; ++i ){
 
                 tracker = trackedList[ i ];
@@ -462,7 +484,6 @@ Physics.behavior('sweep-prune', function( parent ){
                                 // remove interval from list
                                 list.splice(j, 1);
                                 j--;
-                                l--;
 
                                 if (count > 0){
                                     break;
