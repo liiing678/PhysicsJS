@@ -162,6 +162,8 @@
             this._paused = false;
             this._warp = 1;
             this._time = 0;
+            this._stepping = false;
+            this._pendingRemovals = [];
 
             // set options
             this.options = Physics.util.options( defaults );
@@ -575,6 +577,14 @@
 
             if (body){
 
+                if ( this._stepping ){
+
+                    if ( Physics.util.indexOf( this._pendingRemovals, body ) === -1 ){
+                        this._pendingRemovals.push( body );
+                    }
+                    return this;
+                }
+
                 for ( var i = 0, l = bodies.length; i < l; ++i ){
 
                     if (body === bodies[ i ]){
@@ -661,12 +671,16 @@
                 ,meta = this._meta
                 ;
 
+            this._stepping = true;
+
+
             // if it's paused, don't step
             // or if it's the first step...
             if ( this._paused || this._animTime === undefined ){
                 this._animTime = now || this._animTime || Physics.util.ticker.now();
 
                 if ( !this._paused ){
+                    this._stepping = false;
                     this.emit('step', meta);
                 }
                 return this;
@@ -712,6 +726,14 @@
 
             // record the time this was called
             this._lastTime = now;
+
+            this._stepping = false;
+
+            // flush any bodies that were removed during this step
+            while ( this._pendingRemovals.length ){
+                this.removeBody( this._pendingRemovals.pop() );
+            }
+
 
             this.emit('step', meta);
             return this;
