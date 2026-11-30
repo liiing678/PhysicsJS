@@ -124,7 +124,10 @@
                     acc: 0.0
                 },
                 old: {
-                    pos: new vector(),
+                    // old.pos is null to serve as sentinel for first-integration detection;
+                    // integrators create a real vector on first use. old.vel stays as vector
+                    // because it's used in .equals() checks.
+                    pos: null,
                     vel: new vector(),
                     acc: new vector(),
                     angular: {

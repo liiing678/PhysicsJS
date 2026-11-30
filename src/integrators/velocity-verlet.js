@@ -1,19 +1,5 @@
 Physics.integrator('velocity-verlet', function( parent ){
 
-    // for this integrator we need to know if the object has been integrated before
-    // so let's add a mixin to bodies
-
-    Physics.body.mixin({
-
-        started: function( val ){
-            if ( val !== undefined ){
-                this._started = true;
-            }
-
-            return !!this._started;
-        }
-    });
-
 
     return {
         /**
@@ -29,6 +15,9 @@ Physics.integrator('velocity-verlet', function( parent ){
 
             // call parent init
             parent.init.call(this, options);
+
+            // track bodies that have been integrated
+            this._startedBodies = {};
         },
 
         /**
@@ -113,7 +102,7 @@ Physics.integrator('velocity-verlet', function( parent ){
 
                     state.angular.acc = 0;
 
-                    body.started( true );
+                    this._startedBodies[ body.uid ] = true;
 
                 } else {
                     // set the velocity and acceleration to zero!

@@ -1,19 +1,5 @@
 Physics.integrator('verlet', function( parent ){
 
-    // for this integrator we need to know if the object has been integrated before
-    // so let's add a mixin to bodies
-
-    Physics.body.mixin({
-
-        started: function( val ){
-            if ( val !== undefined ){
-                this._started = true;
-            }
-
-            return !!this._started;
-        }
-    });
-
 
     return {
         /**
@@ -29,6 +15,7 @@ Physics.integrator('verlet', function( parent ){
 
             // call parent init
             parent.init.call(this, options);
+
         },
 
         // extended
@@ -58,13 +45,18 @@ Physics.integrator('verlet', function( parent ){
                     // x = x + (v + a * dt * dt)
 
                     // use the velocity in vel if the velocity has been changed manually
-                    if (state.vel.equals( state.old.vel ) && body.started()){
+                    if (state.vel.equals( state.old.vel ) && state.old.pos){
 
                         // Get velocity by subtracting old position from curr position
                         state.vel.clone( state.pos ).vsub( state.old.pos );
 
                     } else {
 
+                        // first integration or explicit velocity change:
+                        // set old.pos so the verlet formula above works on subsequent steps
+                        if (!state.old.pos){
+                            state.old.pos = new Physics.vector();
+                        }
                         state.old.pos.clone( state.pos ).vsub( state.vel );
                         // so we need to scale the value by dt so it
                         // complies with other integration methods
@@ -94,7 +86,7 @@ Physics.integrator('verlet', function( parent ){
                     // Angular components
                     //
 
-                    if (state.angular.vel === state.old.angular.vel && body.started()){
+                    if (state.angular.vel === state.old.angular.vel && state.old.pos){
 
                         state.angular.vel = (state.angular.pos - state.old.angular.pos);
 
@@ -109,7 +101,6 @@ Physics.integrator('verlet', function( parent ){
                     state.old.angular.vel = state.angular.vel;
                     state.angular.acc = 0;
 
-                    body.started( true );
 
                 } else {
                     // set the velocity and acceleration to zero!

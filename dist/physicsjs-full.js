@@ -1,15 +1,3 @@
-/**
- * PhysicsJS v0.7.0 - 2014-12-08
- * A modular, extendable, and easy-to-use physics engine for javascript
- * http://wellcaffeinated.net/PhysicsJS
- *
- * Copyright (c) 2014 Jasper Palfree <jasper@wellcaffeinated.net>
- * Licensed MIT
- */
-
-// ---
-// inside: src/intro.js
-
 (function (root, factory) {
     if (typeof exports === 'object') {
         // Node.
@@ -63,689 +51,6 @@ Physics.util = {};
  *
  * This section contains miscellaneous functionality.
  **/
-
-
-// ---
-// inside: src/math/aabb.js
-
-(function(){
-
-    /**
-     * Physics.aabb( minX, minY, maxX, maxY ) -> Object
-     * Physics.aabb( pt1, pt2 ) -> Object
-     * Physics.aabb( width, height[, pt] ) -> Object
-     * - minX (Number): The x coord of the "top left" point
-     * - minY (Number): The y coord of the "top left" point
-     * - maxX (Number): The x coord of the "bottom right" point
-     * - maxY (Number): The y coord of the "bottom right" point
-     * - pt1 (Vectorish): The first corner
-     * - pt2 (Vectorish): The opposite corner
-     * - width (Number): The width of the bounding box
-     * - height (Number): The height of the bounding box
-     * - pt (Vectorish): The center point of the bounding box
-     *
-     * Create an Axis Aligned Bounding Box.
-     *
-     * Signature:
-     *
-     * ```javascript
-     * {
-     *     x: Number, // the x coord of the center point
-     *     y: Number, // the y coord of the center point
-     *     hw: Number, // the half-width
-     *     hh: Number, // the half-height
-     * }
-     * ```
-     **/
-    Physics.aabb = function( minX, minY, maxX, maxY ){
-
-        var aabb = { x: 0, y: 0, hw: 0, hh: 0 };
-
-        if ( minX === undefined ){
-            return aabb;
-        }
-
-        if ( minX && minX.x !== undefined ){
-            // we have a point specified as first arg
-            maxX = minY.x;
-            maxY = minY.y;
-            minY = minX.y;
-            minX = minX.x;
-        }
-
-        if ( maxY === undefined && minX !== undefined && minY !== undefined ){
-
-            aabb.hw = minX * 0.5;
-            aabb.hh = minY * 0.5;
-
-            if ( maxX && maxX.x !== undefined ){
-                // we have a point specified as the third arg
-                // so we assume it's the center point
-                aabb.x = maxX.x;
-                aabb.y = maxX.y;
-            }
-
-            return aabb;
-        }
-
-        // here, we should have all the arguments as numbers
-        aabb.hw = Math.abs(maxX - minX) * 0.5;
-        aabb.hh = Math.abs(maxY - minY) * 0.5;
-        aabb.x = (maxX + minX) * 0.5;
-        aabb.y = (maxY + minY) * 0.5;
-
-        return aabb;
-    };
-
-    /**
-     * Physics.aabb.contains( aabb, pt ) -> Boolean
-     * - aabb (Object): The aabb
-     * - pt (Vectorish): The point
-     * + (Boolean): `true` if `pt` is inside `aabb`, `false` otherwise
-     *
-     * Check if a point is inside an aabb.
-     **/
-    Physics.aabb.contains = function contains( aabb, pt ){
-
-        return  (pt.x > (aabb.x - aabb.hw)) &&
-                (pt.x < (aabb.x + aabb.hw)) &&
-                (pt.y > (aabb.y - aabb.hh)) &&
-                (pt.y < (aabb.y + aabb.hh));
-    };
-
-    /**
-     * Physics.aabb.clone( aabb ) -> Object
-     * - aabb (Object): The aabb to clone
-     * + (Object): The clone
-     *
-     * Clone an aabb.
-     **/
-    Physics.aabb.clone = function( aabb ){
-        return {
-            x: aabb.x,
-            y: aabb.y,
-            hw: aabb.hw,
-            hh: aabb.hh
-        };
-    };
-
-    /**
-     * Physics.aabb.union( aabb1, aabb2[, modify] ) -> Object
-     * - aabb1 (Object): The first aabb (returned if modify is `true`)
-     * - aabb2 (Object): The second aabb
-     * + (Object): The union of two aabbs. If modify is `true`, then the first aabb will be modified and returned.
-     *
-     * Get the union of two aabbs.
-     **/
-    Physics.aabb.union = function( aabb1, aabb2, modify ){
-
-        var ret = modify === true ? aabb1 : {}
-            ,maxX = Math.max( aabb1.x + aabb1.hw, aabb2.x + aabb2.hw )
-            ,maxY = Math.max( aabb1.y + aabb1.hh, aabb2.y + aabb2.hh )
-            ,minX = Math.min( aabb1.x - aabb1.hw, aabb2.x - aabb2.hw )
-            ,minY = Math.min( aabb1.y - aabb1.hh, aabb2.y - aabb2.hh )
-            ;
-
-        ret.hw = Math.abs(maxX - minX) * 0.5;
-        ret.hh = Math.abs(maxY - minY) * 0.5;
-        ret.x = (maxX + minX) * 0.5;
-        ret.y = (maxY + minY) * 0.5;
-
-        return ret;
-    };
-
-
-    /**
-     * Physics.aabb.overlap( aabb1, aabb2 ) -> Boolean
-     * - aabb1 (Object): The first aabb
-     * - aabb2 (Object): The second aabb
-     * + (Boolean): `true` if they overlap, `false` otherwise
-     *
-     * Check if two AABBs overlap.
-     **/
-    Physics.aabb.overlap = function( aabb1, aabb2 ){
-
-        var min1 = aabb1.x - aabb1.hw
-            ,min2 = aabb2.x - aabb2.hw
-            ,max1 = aabb1.x + aabb1.hw
-            ,max2 = aabb2.x + aabb2.hw
-            ;
-
-        // first check x-axis
-
-        if ( (min2 <= max1 && max1 <= max2) || (min1 <= max2 && max2 <= max1) ){
-            // overlap in x-axis
-            // check y...
-            min1 = aabb1.y - aabb1.hh;
-            min2 = aabb2.y - aabb2.hh;
-            max1 = aabb1.y + aabb1.hh;
-            max2 = aabb2.y + aabb2.hh;
-
-            return (min2 <= max1 && max1 <= max2) || (min1 <= max2 && max2 <= max1);
-        }
-
-        // they don't overlap
-        return false;
-    };
-
-}());
-
-
-// ---
-// inside: src/math/gjk.js
-
-(function(){
-
-    // the algorithm doesn't always converge for curved shapes.
-    // need these constants to dictate how accurate we want to be.
-    var gjkAccuracy = 0.0001;
-    var gjkMaxIterations = 100;
-
-    // get the next search direction from two simplex points
-    var getNextSearchDir = function getNextSearchDir( ptA, ptB, dir ){
-
-        var ABdotB = ptB.normSq() - ptB.dot( ptA )
-            ,ABdotA = ptB.dot( ptA ) - ptA.normSq()
-            ;
-
-        // if the origin is farther than either of these points
-        // get the direction from one of those points to the origin
-        if ( ABdotB < 0 ){
-
-            return dir.clone( ptB ).negate();
-
-        } else if ( ABdotA > 0 ){
-
-            return dir.clone( ptA ).negate();
-
-        // otherwise, use the perpendicular direction from the simplex
-        } else {
-
-            // dir = AB = B - A
-            dir.clone( ptB ).vsub( ptA );
-            // if (left handed coordinate system)
-            // A cross AB < 0 then get perpendicular counterclockwise
-            return dir.perp( (ptA.cross( dir ) > 0) );
-        }
-    };
-
-    /** hide
-     * getClosestPoints( simplex ) -> Object
-     * - simplex (Array): The simplex
-     *
-     * Figure out the closest points on the original objects
-     * from the last two entries of the simplex
-     **/
-    var getClosestPoints = function getClosestPoints( simplex ){
-
-        // see http://www.codezealot.org/archives/153
-        // for algorithm details
-
-        // we know that the position of the last point
-        // is very close to the previous. (by nature of the distance test)
-        // this won't give great results for the closest
-        // points algorithm, so let's use the previous two
-        var len = simplex.length
-            ,last = simplex[ len - 2 ]
-            ,prev = simplex[ len - 3 ]
-            ,scratch = Physics.scratchpad()
-            ,A = scratch.vector().clone( last.pt )
-            // L = B - A
-            ,L = scratch.vector().clone( prev.pt ).vsub( A )
-            ,lambdaB
-            ,lambdaA
-            ;
-
-        if ( L.equals(Physics.vector.zero) ){
-
-            // oh.. it's a zero vector. So A and B are both the closest.
-            // just use one of them
-            return scratch.done({
-
-                a: last.a,
-                b: last.b
-            });
-        }
-
-        lambdaB = - L.dot( A ) / L.normSq();
-        lambdaA = 1 - lambdaB;
-
-        if ( lambdaA <= 0 ){
-            // woops.. that means the closest simplex point
-            // isn't on the line it's point B itself
-            return scratch.done({
-                a: prev.a,
-                b: prev.b
-            });
-        } else if ( lambdaB <= 0 ){
-            // vice versa
-            return scratch.done({
-                a: last.a,
-                b: last.b
-            });
-        }
-
-        // guess we'd better do the math now...
-        return scratch.done({
-            // a closest = lambdaA * Aa + lambdaB * Ba
-            a: A.clone( last.a ).mult( lambdaA ).vadd( L.clone( prev.a ).mult( lambdaB ) ).values(),
-            // b closest = lambdaA * Ab + lambdaB * Bb
-            b: A.clone( last.b ).mult( lambdaA ).vadd( L.clone( prev.b ).mult( lambdaB ) ).values()
-        });
-    };
-
-    /**
-     * Physics.gjk( support(axis)[, seed, checkOverlapOnly, debugFn] ) -> Object
-     * - support (Function): The support function. Must return an object containing
-       the witness points (`.a`, `.b`) and the support point (`.pt`).
-       Recommended to use simple objects.
-       Eg:
-       ```javascript
-       return {
-            a: { x: 1, y:2 },
-            b: { x: 3, y: 4 },
-            pt: { x: 2, y: 2 }
-       };
-       ```
-     * - axis (Physics.vector): The axis to search
-     * - seed (Physics.vector): The starting direction for the simplex (defaults to x-axis)
-     * - checkOverlapOnly (Boolean): only check whether there is an overlap, don't calculate the depth
-     * - debugFn (Function): For debugging. Called at every iteration with the current simplex.
-     *
-     * Implementation agnostic GJK function.
-     *
-     * Gilbert–Johnson–Keerthi object collison algorithm
-     * For general information about GJK see:
-     * - [www.codezealot.org/archives/88](http://www.codezealot.org/archives/88)
-     * - [mollyrocket.com/849](http://mollyrocket.com/849)
-     *
-     * The algorithm information returned:
-     * ```javascript
-     * {
-     *     overlap: Boolean,
-     *     simplex: [] // array containing simplex points as simple x/y objects
-     * }
-     * ```
-     **/
-    var gjk = function gjk( support, seed, checkOverlapOnly, debugFn ){
-
-        var overlap = false
-            ,noOverlap = false // if we're sure we're not overlapping
-            ,distance = false
-            ,simplex = []
-            ,simplexLen = 1
-            // setup a scratchpad of temporary cheap objects
-            ,scratch = Physics.scratchpad()
-            // use seed as starting direction or use x axis
-            ,dir = scratch.vector().clone(seed || Physics.vector.axis[ 0 ])
-            ,last = scratch.vector()
-            ,lastlast = scratch.vector()
-            // some temp vectors
-            ,v1 = scratch.vector()
-            ,v2 = scratch.vector()
-            ,ab
-            ,ac
-            ,sign
-            ,tmp
-            ,iterations = 0
-            ;
-
-        // get the first Minkowski Difference point
-        tmp = support( dir );
-        simplexLen = simplex.push( tmp );
-        last.clone( tmp.pt );
-        // negate d for the next point
-        dir.negate();
-
-        // start looping
-        while ( ++iterations ) {
-
-            // swap last and lastlast, to save on memory/speed
-            last.swap(lastlast);
-            // push a new point to the simplex because we haven't terminated yet
-            tmp = support( dir );
-            simplexLen = simplex.push( tmp );
-            last.clone( tmp.pt );
-
-            if ( debugFn ){
-                debugFn( simplex );
-            }
-
-            if ( last.equals(Physics.vector.zero) ){
-                // we happened to pick the origin as a support point... lucky.
-                overlap = true;
-                break;
-            }
-
-            // check if the last point we added actually passed the origin
-            if ( !noOverlap && last.dot( dir ) <= 0.0 ) {
-                // if the point added last was not past the origin in the direction of d
-                // then the Minkowski difference cannot possibly contain the origin since
-                // the last point added is on the edge of the Minkowski Difference
-
-                // if we just need the overlap...
-                if ( checkOverlapOnly ){
-                    break;
-                }
-
-                noOverlap = true;
-            }
-
-            // if it's a line...
-            if ( simplexLen === 2 ){
-
-                // otherwise we need to determine if the origin is in
-                // the current simplex and act accordingly
-
-                dir = getNextSearchDir( last, lastlast, dir );
-                // continue...
-
-            // if it's a triangle... and we're looking for the distance
-            } else if ( noOverlap ){
-
-                // if we know there isn't any overlap and
-                // we're just trying to find the distance...
-                // make sure we're getting closer to the origin
-                dir.normalize();
-                tmp = lastlast.dot( dir );
-                if ( Math.abs(tmp - last.dot( dir )) < gjkAccuracy ){
-
-                    distance = -tmp;
-                    break;
-                }
-
-                // if we are still getting closer then only keep
-                // the points in the simplex that are closest to
-                // the origin (we already know that last is closer
-                // than the previous two)
-                // the norm is the same as distance(origin, a)
-                // use norm squared to avoid the sqrt operations
-                if (lastlast.normSq() < v1.clone(simplex[ 0 ].pt).normSq()) {
-
-                    simplex.shift();
-
-                } else {
-
-                    simplex.splice(1, 1);
-                }
-
-                dir = getNextSearchDir( v1.clone(simplex[ 1 ].pt), v2.clone(simplex[ 0 ].pt), dir );
-                // continue...
-
-            // if it's a triangle
-            } else {
-
-                // we need to trim the useless point...
-
-                ab = ab || scratch.vector();
-                ac = ac || scratch.vector();
-
-                // get the edges AB and AC
-                ab.clone( lastlast ).vsub( last );
-                ac.clone( simplex[ 0 ].pt ).vsub( last );
-
-                // here normally people think about this as getting outward facing
-                // normals and checking dot products. Since we're in 2D
-                // we can be clever...
-                sign = ab.cross( ac ) > 0;
-
-                if ( sign ^ (last.cross( ab ) > 0) ){
-
-                    // ok... so there's an XOR here... don't freak out
-                    // remember last = A = -AO
-                    // if AB cross AC and AO cross AB have the same sign
-                    // then the origin is along the outward facing normal of AB
-                    // so if AB cross AC and A cross AB have _different_ (XOR) signs
-                    // then this is also the case... so we proceed...
-
-                    // point C is dead to us now...
-                    simplex.shift();
-
-                    // if we haven't deduced that we've enclosed the origin
-                    // then we know which way to look...
-                    // morph the ab vector into its outward facing normal
-                    ab.perp( !sign );
-
-                    // swap
-                    dir.swap( ab );
-
-                    // continue...
-
-                    // if we get to this if, then it means we can continue to look along
-                    // the other outward normal direction (ACperp)
-                    // if we don't see the origin... then we must have it enclosed
-                } else if ( sign ^ (ac.cross( last ) > 0) ){
-                    // then the origin is along the outward facing normal
-                    // of AC; (ACperp)
-
-                    // point B is dead to us now...
-                    simplex.splice(1, 1);
-
-                    ac.perp( sign );
-
-                    // swap
-                    dir.swap( ab );
-
-                    // continue...
-
-                } else {
-
-                    // we have enclosed the origin!
-                    overlap = true;
-                    // fewf... take a break
-                    break;
-                }
-            }
-
-            // woah nelly... that's a lot of iterations.
-            // Stop it!
-            if (iterations > gjkMaxIterations){
-                scratch.done();
-                return {
-                    simplex: simplex,
-                    iterations: iterations,
-                    distance: 0,
-                    maxIterationsReached: true
-                };
-            }
-        }
-
-        // free workspace
-        scratch.done();
-
-        tmp = {
-            overlap: overlap,
-            simplex: simplex,
-            iterations: iterations
-        };
-
-        if ( distance !== false ){
-
-            tmp.distance = distance;
-            tmp.closest = getClosestPoints( simplex );
-        }
-
-        return tmp;
-    };
-
-    Physics.gjk = gjk;
-
-})();
-
-
-// ---
-// inside: src/math/statistics.js
-
-(function(){
-
-    Physics.statistics = {
-        /**
-         * Physics.statistics.pushRunningAvg( v, k, m, s ) -> Array
-         * - v (Number): is value to push
-         * - k (Number): is num elements
-         * - m (Number): is current mean
-         * - s (Number): is current s value
-         * + (Array): Returns a 2 element array containing the next mean, and s value
-         *
-         * Push a value to a running average calculation.
-         * see [http://www.johndcook.com/blog/standard_deviation]
-         *
-         * Note: variance can be calculated from the "s" value by multiplying it by `1/(k-1)`
-         **/
-        pushRunningAvg: function( v, k, m, s ){
-
-            var x = v - m;
-
-            // Mk = Mk-1+ (xk – Mk-1)/k
-            // Sk = Sk-1 + (xk – Mk-1)*(xk – Mk).
-            m += x / k;
-            s += x * (v - m);
-            return [m, s];
-        },
-
-        /**
-        * Physics.statistics.pushRunningVectorAvg( v, k, m[, s] )
-        * - v (Physics.vector): is vector to push
-        * - k (Number): is num elements
-        * - m (Physics.vector): is current mean
-        * - s (Physics.vector): is current s value
-        *
-        * Push a vector to a running vector average calculation.
-        * see [http://www.johndcook.com/blog/standard_deviation]
-        *
-        * Calculations are done in place. The `m` and `s` parameters are altered.
-        *
-        * Note: variance can be calculated from the "s" vector by multiplying it by `1/(k-1)`
-        *
-        * If s value is ommitted it won't be used.
-        **/
-        pushRunningVectorAvg: function( v, k, m, s ){
-            var invK = 1/k
-                ,x = v.get(0) - m.get(0)
-                ,y = v.get(1) - m.get(1)
-                ;
-
-            // Mk = Mk-1+ (xk – Mk-1)/k
-            // Sk = Sk-1 + (xk – Mk-1)*(xk – Mk).
-            m.add( x * invK, y * invK );
-
-            if ( s ){
-                x *= v.get(0) - m.get(0);
-                y *= v.get(1) - m.get(1);
-
-                s.add( x, y );
-            }
-        }
-    };
-})();
-
-
-// ---
-// inside: src/math/transform.js
-
-(function(){
-    
-    /**
-     * class Physics.transform
-     * 
-     * Vector Transformations class for rotating and translating vectors
-     **/
-
-    /**
-     * new Physics.transform( [vect, angle, origin] )
-     * new Physics.transform( transform )
-     * - vect (Vectorish): Translation vector
-     * - transform (Physics.transform): Transform to copy
-     * - angle (Number): Angle (radians) to use for rotation
-     * - origin (Vectorish): Origin of the rotation
-     * 
-     * Transform Constructor / Factory
-     **/
-    var Transform = function Transform( vect, angle, origin ) {
-
-        if (!(this instanceof Transform)){
-            return new Transform( vect, angle );
-        }
-
-        this.v = new Physics.vector();
-        this.o = new Physics.vector(); // origin of rotation
-        
-        if ( vect instanceof Transform ){
-
-            this.clone( vect );
-            return;
-        }
-
-        if (vect){
-            this.setTranslation( vect );
-        }
-
-        this.setRotation( angle || 0, origin );
-    };
-
-    /**
-     * Physics.transform#setTranslation( vect ) -> this
-     * - vect (Vectorish): The translation vector
-     * 
-     * Set the translation portion of the transform.
-     **/
-    Transform.prototype.setTranslation = function( vect ){
-
-        this.v.clone( vect );
-        return this;
-    };
-
-    /**
-     * Physics.transform#setRotation( angle[, origin ] ) -> this
-     * - angle (Number): Angle (radians) to use for rotation
-     * - origin (Vectorish): Origin of the rotation
-     *
-     * Set the rotation portion of the transform
-     **/
-    Transform.prototype.setRotation = function( angle, origin ){
-
-        this.cosA = Math.cos( angle );
-        this.sinA = Math.sin( angle );
-
-        if ( origin ){
-            this.o.clone( origin );
-        } else {
-            this.o.zero();
-        }
-
-        return this;
-    };
-
-    /**
-     * Physics.transform#clone( [transform] ) -> this|Physics.transform
-     * - transform (Physics.transform): Transform to copy
-     * + (this): For chaining
-     * + (Physics.transform): New copy of `this` if none is specified as an argument
-     * 
-     * Clone another transform. Or clone self into new transform.
-     **/
-    Transform.prototype.clone = function( t ){
-
-        if ( t ){
-
-            this.setTranslation( t.v );
-            this.cosA = t.cosA;
-            this.sinA = t.sinA;
-            this.o.clone( t.o );
-
-            return this;
-        }
-
-        return new Transform( this );
-    };
-
-    Physics.transform = Transform;
-
-})();
-
-// ---
-// inside: src/math/vector.js
-
 (function(window){
 
     // http://jsperf.com/vector-storage-test/2
@@ -1538,11 +843,664 @@ Physics.util = {};
     Physics.vector = Vector;
 
 }(this)); // end Vector class
+(function(){
+
+    /**
+     * Physics.aabb( minX, minY, maxX, maxY ) -> Object
+     * Physics.aabb( pt1, pt2 ) -> Object
+     * Physics.aabb( width, height[, pt] ) -> Object
+     * - minX (Number): The x coord of the "top left" point
+     * - minY (Number): The y coord of the "top left" point
+     * - maxX (Number): The x coord of the "bottom right" point
+     * - maxY (Number): The y coord of the "bottom right" point
+     * - pt1 (Vectorish): The first corner
+     * - pt2 (Vectorish): The opposite corner
+     * - width (Number): The width of the bounding box
+     * - height (Number): The height of the bounding box
+     * - pt (Vectorish): The center point of the bounding box
+     *
+     * Create an Axis Aligned Bounding Box.
+     *
+     * Signature:
+     *
+     * ```javascript
+     * {
+     *     x: Number, // the x coord of the center point
+     *     y: Number, // the y coord of the center point
+     *     hw: Number, // the half-width
+     *     hh: Number, // the half-height
+     * }
+     * ```
+     **/
+    Physics.aabb = function( minX, minY, maxX, maxY ){
+
+        var aabb = { x: 0, y: 0, hw: 0, hh: 0 };
+
+        if ( minX === undefined ){
+            return aabb;
+        }
+
+        if ( minX && minX.x !== undefined ){
+            // we have a point specified as first arg
+            maxX = minY.x;
+            maxY = minY.y;
+            minY = minX.y;
+            minX = minX.x;
+        }
+
+        if ( maxY === undefined && minX !== undefined && minY !== undefined ){
+
+            aabb.hw = minX * 0.5;
+            aabb.hh = minY * 0.5;
+
+            if ( maxX && maxX.x !== undefined ){
+                // we have a point specified as the third arg
+                // so we assume it's the center point
+                aabb.x = maxX.x;
+                aabb.y = maxX.y;
+            }
+
+            return aabb;
+        }
+
+        // here, we should have all the arguments as numbers
+        aabb.hw = Math.abs(maxX - minX) * 0.5;
+        aabb.hh = Math.abs(maxY - minY) * 0.5;
+        aabb.x = (maxX + minX) * 0.5;
+        aabb.y = (maxY + minY) * 0.5;
+
+        return aabb;
+    };
+
+    /**
+     * Physics.aabb.contains( aabb, pt ) -> Boolean
+     * - aabb (Object): The aabb
+     * - pt (Vectorish): The point
+     * + (Boolean): `true` if `pt` is inside `aabb`, `false` otherwise
+     *
+     * Check if a point is inside an aabb.
+     **/
+    Physics.aabb.contains = function contains( aabb, pt ){
+
+        return  (pt.x > (aabb.x - aabb.hw)) &&
+                (pt.x < (aabb.x + aabb.hw)) &&
+                (pt.y > (aabb.y - aabb.hh)) &&
+                (pt.y < (aabb.y + aabb.hh));
+    };
+
+    /**
+     * Physics.aabb.clone( aabb ) -> Object
+     * - aabb (Object): The aabb to clone
+     * + (Object): The clone
+     *
+     * Clone an aabb.
+     **/
+    Physics.aabb.clone = function( aabb ){
+        return {
+            x: aabb.x,
+            y: aabb.y,
+            hw: aabb.hw,
+            hh: aabb.hh
+        };
+    };
+
+    /**
+     * Physics.aabb.union( aabb1, aabb2[, modify] ) -> Object
+     * - aabb1 (Object): The first aabb (returned if modify is `true`)
+     * - aabb2 (Object): The second aabb
+     * + (Object): The union of two aabbs. If modify is `true`, then the first aabb will be modified and returned.
+     *
+     * Get the union of two aabbs.
+     **/
+    Physics.aabb.union = function( aabb1, aabb2, modify ){
+
+        var ret = modify === true ? aabb1 : {}
+            ,maxX = Math.max( aabb1.x + aabb1.hw, aabb2.x + aabb2.hw )
+            ,maxY = Math.max( aabb1.y + aabb1.hh, aabb2.y + aabb2.hh )
+            ,minX = Math.min( aabb1.x - aabb1.hw, aabb2.x - aabb2.hw )
+            ,minY = Math.min( aabb1.y - aabb1.hh, aabb2.y - aabb2.hh )
+            ;
+
+        ret.hw = Math.abs(maxX - minX) * 0.5;
+        ret.hh = Math.abs(maxY - minY) * 0.5;
+        ret.x = (maxX + minX) * 0.5;
+        ret.y = (maxY + minY) * 0.5;
+
+        return ret;
+    };
 
 
-// ---
-// inside: src/util/noconflict.js
+    /**
+     * Physics.aabb.overlap( aabb1, aabb2 ) -> Boolean
+     * - aabb1 (Object): The first aabb
+     * - aabb2 (Object): The second aabb
+     * + (Boolean): `true` if they overlap, `false` otherwise
+     *
+     * Check if two AABBs overlap.
+     **/
+    Physics.aabb.overlap = function( aabb1, aabb2 ){
 
+        var min1 = aabb1.x - aabb1.hw
+            ,min2 = aabb2.x - aabb2.hw
+            ,max1 = aabb1.x + aabb1.hw
+            ,max2 = aabb2.x + aabb2.hw
+            ;
+
+        // first check x-axis
+
+        if ( (min2 <= max1 && max1 <= max2) || (min1 <= max2 && max2 <= max1) ){
+            // overlap in x-axis
+            // check y...
+            min1 = aabb1.y - aabb1.hh;
+            min2 = aabb2.y - aabb2.hh;
+            max1 = aabb1.y + aabb1.hh;
+            max2 = aabb2.y + aabb2.hh;
+
+            return (min2 <= max1 && max1 <= max2) || (min1 <= max2 && max2 <= max1);
+        }
+
+        // they don't overlap
+        return false;
+    };
+
+}());
+(function(){
+    
+    /**
+     * class Physics.transform
+     * 
+     * Vector Transformations class for rotating and translating vectors
+     **/
+
+    /**
+     * new Physics.transform( [vect, angle, origin] )
+     * new Physics.transform( transform )
+     * - vect (Vectorish): Translation vector
+     * - transform (Physics.transform): Transform to copy
+     * - angle (Number): Angle (radians) to use for rotation
+     * - origin (Vectorish): Origin of the rotation
+     * 
+     * Transform Constructor / Factory
+     **/
+    var Transform = function Transform( vect, angle, origin ) {
+
+        if (!(this instanceof Transform)){
+            return new Transform( vect, angle );
+        }
+
+        this.v = new Physics.vector();
+        this.o = new Physics.vector(); // origin of rotation
+        
+        if ( vect instanceof Transform ){
+
+            this.clone( vect );
+            return;
+        }
+
+        if (vect){
+            this.setTranslation( vect );
+        }
+
+        this.setRotation( angle || 0, origin );
+    };
+
+    /**
+     * Physics.transform#setTranslation( vect ) -> this
+     * - vect (Vectorish): The translation vector
+     * 
+     * Set the translation portion of the transform.
+     **/
+    Transform.prototype.setTranslation = function( vect ){
+
+        this.v.clone( vect );
+        return this;
+    };
+
+    /**
+     * Physics.transform#setRotation( angle[, origin ] ) -> this
+     * - angle (Number): Angle (radians) to use for rotation
+     * - origin (Vectorish): Origin of the rotation
+     *
+     * Set the rotation portion of the transform
+     **/
+    Transform.prototype.setRotation = function( angle, origin ){
+
+        this.cosA = Math.cos( angle );
+        this.sinA = Math.sin( angle );
+
+        if ( origin ){
+            this.o.clone( origin );
+        } else {
+            this.o.zero();
+        }
+
+        return this;
+    };
+
+    /**
+     * Physics.transform#clone( [transform] ) -> this|Physics.transform
+     * - transform (Physics.transform): Transform to copy
+     * + (this): For chaining
+     * + (Physics.transform): New copy of `this` if none is specified as an argument
+     * 
+     * Clone another transform. Or clone self into new transform.
+     **/
+    Transform.prototype.clone = function( t ){
+
+        if ( t ){
+
+            this.setTranslation( t.v );
+            this.cosA = t.cosA;
+            this.sinA = t.sinA;
+            this.o.clone( t.o );
+
+            return this;
+        }
+
+        return new Transform( this );
+    };
+
+    Physics.transform = Transform;
+
+})();(function(){
+
+    // the algorithm doesn't always converge for curved shapes.
+    // need these constants to dictate how accurate we want to be.
+    var gjkAccuracy = 0.0001;
+    var gjkMaxIterations = 100;
+
+    // get the next search direction from two simplex points
+    var getNextSearchDir = function getNextSearchDir( ptA, ptB, dir ){
+
+        var ABdotB = ptB.normSq() - ptB.dot( ptA )
+            ,ABdotA = ptB.dot( ptA ) - ptA.normSq()
+            ;
+
+        // if the origin is farther than either of these points
+        // get the direction from one of those points to the origin
+        if ( ABdotB < 0 ){
+
+            return dir.clone( ptB ).negate();
+
+        } else if ( ABdotA > 0 ){
+
+            return dir.clone( ptA ).negate();
+
+        // otherwise, use the perpendicular direction from the simplex
+        } else {
+
+            // dir = AB = B - A
+            dir.clone( ptB ).vsub( ptA );
+            // if (left handed coordinate system)
+            // A cross AB < 0 then get perpendicular counterclockwise
+            return dir.perp( (ptA.cross( dir ) > 0) );
+        }
+    };
+
+    /** hide
+     * getClosestPoints( simplex ) -> Object
+     * - simplex (Array): The simplex
+     *
+     * Figure out the closest points on the original objects
+     * from the last two entries of the simplex
+     **/
+    var getClosestPoints = function getClosestPoints( simplex ){
+
+        // see http://www.codezealot.org/archives/153
+        // for algorithm details
+
+        // we know that the position of the last point
+        // is very close to the previous. (by nature of the distance test)
+        // this won't give great results for the closest
+        // points algorithm, so let's use the previous two
+        var len = simplex.length
+            ,last = simplex[ len - 2 ]
+            ,prev = simplex[ len - 3 ]
+            ,scratch = Physics.scratchpad()
+            ,A = scratch.vector().clone( last.pt )
+            // L = B - A
+            ,L = scratch.vector().clone( prev.pt ).vsub( A )
+            ,lambdaB
+            ,lambdaA
+            ;
+
+        if ( L.equals(Physics.vector.zero) ){
+
+            // oh.. it's a zero vector. So A and B are both the closest.
+            // just use one of them
+            return scratch.done({
+
+                a: last.a,
+                b: last.b
+            });
+        }
+
+        lambdaB = - L.dot( A ) / L.normSq();
+        lambdaA = 1 - lambdaB;
+
+        if ( lambdaA <= 0 ){
+            // woops.. that means the closest simplex point
+            // isn't on the line it's point B itself
+            return scratch.done({
+                a: prev.a,
+                b: prev.b
+            });
+        } else if ( lambdaB <= 0 ){
+            // vice versa
+            return scratch.done({
+                a: last.a,
+                b: last.b
+            });
+        }
+
+        // guess we'd better do the math now...
+        return scratch.done({
+            // a closest = lambdaA * Aa + lambdaB * Ba
+            a: A.clone( last.a ).mult( lambdaA ).vadd( L.clone( prev.a ).mult( lambdaB ) ).values(),
+            // b closest = lambdaA * Ab + lambdaB * Bb
+            b: A.clone( last.b ).mult( lambdaA ).vadd( L.clone( prev.b ).mult( lambdaB ) ).values()
+        });
+    };
+
+    /**
+     * Physics.gjk( support(axis)[, seed, checkOverlapOnly, debugFn] ) -> Object
+     * - support (Function): The support function. Must return an object containing
+       the witness points (`.a`, `.b`) and the support point (`.pt`).
+       Recommended to use simple objects.
+       Eg:
+       ```javascript
+       return {
+            a: { x: 1, y:2 },
+            b: { x: 3, y: 4 },
+            pt: { x: 2, y: 2 }
+       };
+       ```
+     * - axis (Physics.vector): The axis to search
+     * - seed (Physics.vector): The starting direction for the simplex (defaults to x-axis)
+     * - checkOverlapOnly (Boolean): only check whether there is an overlap, don't calculate the depth
+     * - debugFn (Function): For debugging. Called at every iteration with the current simplex.
+     *
+     * Implementation agnostic GJK function.
+     *
+     * Gilbert–Johnson–Keerthi object collison algorithm
+     * For general information about GJK see:
+     * - [www.codezealot.org/archives/88](http://www.codezealot.org/archives/88)
+     * - [mollyrocket.com/849](http://mollyrocket.com/849)
+     *
+     * The algorithm information returned:
+     * ```javascript
+     * {
+     *     overlap: Boolean,
+     *     simplex: [] // array containing simplex points as simple x/y objects
+     * }
+     * ```
+     **/
+    var gjk = function gjk( support, seed, checkOverlapOnly, debugFn ){
+
+        var overlap = false
+            ,noOverlap = false // if we're sure we're not overlapping
+            ,distance = false
+            ,simplex = []
+            ,simplexLen = 1
+            // setup a scratchpad of temporary cheap objects
+            ,scratch = Physics.scratchpad()
+            // use seed as starting direction or use x axis
+            ,dir = scratch.vector().clone(seed || Physics.vector.axis[ 0 ])
+            ,last = scratch.vector()
+            ,lastlast = scratch.vector()
+            // some temp vectors
+            ,v1 = scratch.vector()
+            ,v2 = scratch.vector()
+            ,ab
+            ,ac
+            ,sign
+            ,tmp
+            ,iterations = 0
+            ;
+
+        // get the first Minkowski Difference point
+        tmp = support( dir );
+        simplexLen = simplex.push( tmp );
+        last.clone( tmp.pt );
+        // negate d for the next point
+        dir.negate();
+
+        // start looping
+        while ( ++iterations ) {
+
+            // swap last and lastlast, to save on memory/speed
+            last.swap(lastlast);
+            // push a new point to the simplex because we haven't terminated yet
+            tmp = support( dir );
+            simplexLen = simplex.push( tmp );
+            last.clone( tmp.pt );
+
+            if ( debugFn ){
+                debugFn( simplex );
+            }
+
+            if ( last.equals(Physics.vector.zero) ){
+                // we happened to pick the origin as a support point... lucky.
+                overlap = true;
+                break;
+            }
+
+            // check if the last point we added actually passed the origin
+            if ( !noOverlap && last.dot( dir ) <= 0.0 ) {
+                // if the point added last was not past the origin in the direction of d
+                // then the Minkowski difference cannot possibly contain the origin since
+                // the last point added is on the edge of the Minkowski Difference
+
+                // if we just need the overlap...
+                if ( checkOverlapOnly ){
+                    break;
+                }
+
+                noOverlap = true;
+            }
+
+            // if it's a line...
+            if ( simplexLen === 2 ){
+
+                // otherwise we need to determine if the origin is in
+                // the current simplex and act accordingly
+
+                dir = getNextSearchDir( last, lastlast, dir );
+                // continue...
+
+            // if it's a triangle... and we're looking for the distance
+            } else if ( noOverlap ){
+
+                // if we know there isn't any overlap and
+                // we're just trying to find the distance...
+                // make sure we're getting closer to the origin
+                dir.normalize();
+                tmp = lastlast.dot( dir );
+                if ( Math.abs(tmp - last.dot( dir )) < gjkAccuracy ){
+
+                    distance = -tmp;
+                    break;
+                }
+
+                // if we are still getting closer then only keep
+                // the points in the simplex that are closest to
+                // the origin (we already know that last is closer
+                // than the previous two)
+                // the norm is the same as distance(origin, a)
+                // use norm squared to avoid the sqrt operations
+                if (lastlast.normSq() < v1.clone(simplex[ 0 ].pt).normSq()) {
+
+                    simplex.shift();
+
+                } else {
+
+                    simplex.splice(1, 1);
+                }
+
+                dir = getNextSearchDir( v1.clone(simplex[ 1 ].pt), v2.clone(simplex[ 0 ].pt), dir );
+                // continue...
+
+            // if it's a triangle
+            } else {
+
+                // we need to trim the useless point...
+
+                ab = ab || scratch.vector();
+                ac = ac || scratch.vector();
+
+                // get the edges AB and AC
+                ab.clone( lastlast ).vsub( last );
+                ac.clone( simplex[ 0 ].pt ).vsub( last );
+
+                // here normally people think about this as getting outward facing
+                // normals and checking dot products. Since we're in 2D
+                // we can be clever...
+                sign = ab.cross( ac ) > 0;
+
+                if ( sign ^ (last.cross( ab ) > 0) ){
+
+                    // ok... so there's an XOR here... don't freak out
+                    // remember last = A = -AO
+                    // if AB cross AC and AO cross AB have the same sign
+                    // then the origin is along the outward facing normal of AB
+                    // so if AB cross AC and A cross AB have _different_ (XOR) signs
+                    // then this is also the case... so we proceed...
+
+                    // point C is dead to us now...
+                    simplex.shift();
+
+                    // if we haven't deduced that we've enclosed the origin
+                    // then we know which way to look...
+                    // morph the ab vector into its outward facing normal
+                    ab.perp( !sign );
+
+                    // swap
+                    dir.swap( ab );
+
+                    // continue...
+
+                    // if we get to this if, then it means we can continue to look along
+                    // the other outward normal direction (ACperp)
+                    // if we don't see the origin... then we must have it enclosed
+                } else if ( sign ^ (ac.cross( last ) > 0) ){
+                    // then the origin is along the outward facing normal
+                    // of AC; (ACperp)
+
+                    // point B is dead to us now...
+                    simplex.splice(1, 1);
+
+                    ac.perp( sign );
+
+                    // swap
+                    dir.swap( ab );
+
+                    // continue...
+
+                } else {
+
+                    // we have enclosed the origin!
+                    overlap = true;
+                    // fewf... take a break
+                    break;
+                }
+            }
+
+            // woah nelly... that's a lot of iterations.
+            // Stop it!
+            if (iterations > gjkMaxIterations){
+                scratch.done();
+                return {
+                    simplex: simplex,
+                    iterations: iterations,
+                    distance: 0,
+                    maxIterationsReached: true
+                };
+            }
+        }
+
+        // free workspace
+        scratch.done();
+
+        tmp = {
+            overlap: overlap,
+            simplex: simplex,
+            iterations: iterations
+        };
+
+        if ( distance !== false ){
+
+            tmp.distance = distance;
+            tmp.closest = getClosestPoints( simplex );
+        }
+
+        return tmp;
+    };
+
+    Physics.gjk = gjk;
+
+})();
+(function(){
+
+    Physics.statistics = {
+        /**
+         * Physics.statistics.pushRunningAvg( v, k, m, s ) -> Array
+         * - v (Number): is value to push
+         * - k (Number): is num elements
+         * - m (Number): is current mean
+         * - s (Number): is current s value
+         * + (Array): Returns a 2 element array containing the next mean, and s value
+         *
+         * Push a value to a running average calculation.
+         * see [http://www.johndcook.com/blog/standard_deviation]
+         *
+         * Note: variance can be calculated from the "s" value by multiplying it by `1/(k-1)`
+         **/
+        pushRunningAvg: function( v, k, m, s ){
+
+            var x = v - m;
+
+            // Mk = Mk-1+ (xk – Mk-1)/k
+            // Sk = Sk-1 + (xk – Mk-1)*(xk – Mk).
+            m += x / k;
+            s += x * (v - m);
+            return [m, s];
+        },
+
+        /**
+        * Physics.statistics.pushRunningVectorAvg( v, k, m[, s] )
+        * - v (Physics.vector): is vector to push
+        * - k (Number): is num elements
+        * - m (Physics.vector): is current mean
+        * - s (Physics.vector): is current s value
+        *
+        * Push a vector to a running vector average calculation.
+        * see [http://www.johndcook.com/blog/standard_deviation]
+        *
+        * Calculations are done in place. The `m` and `s` parameters are altered.
+        *
+        * Note: variance can be calculated from the "s" vector by multiplying it by `1/(k-1)`
+        *
+        * If s value is ommitted it won't be used.
+        **/
+        pushRunningVectorAvg: function( v, k, m, s ){
+            var invK = 1/k
+                ,x = v.get(0) - m.get(0)
+                ,y = v.get(1) - m.get(1)
+                ;
+
+            // Mk = Mk-1+ (xk – Mk-1)/k
+            // Sk = Sk-1 + (xk – Mk-1)*(xk – Mk).
+            m.add( x * invK, y * invK );
+
+            if ( s ){
+                x *= v.get(0) - m.get(0);
+                y *= v.get(1) - m.get(1);
+
+                s.add( x, y );
+            }
+        }
+    };
+})();
 (function( window ){
 
     var _Physics = window.Physics;
@@ -1563,12 +1521,7 @@ Physics.util = {};
         return Physics;
     };
 
-})( this );
-
-// ---
-// inside: src/util/decorator.js
-
-/** related to: factory
+})( this );/** related to: factory
  * Physics.util.decorator( type [, protoDef ] ) -> Function
  * - type (String): The name of the factory you are creating
  * - protoDef (Object): The top-level prototype
@@ -1769,11 +1722,6 @@ var Decorator = Physics.util.decorator = function Decorator( type, baseProto ){
 
     return factory;
 };
-
-
-// ---
-// inside: src/util/helpers.js
-
 /**
  * Physics.util.indexOf( arr, value ) -> Number
  * - arr (Array): The array to search
@@ -2475,11 +2423,6 @@ Physics.util.sortedIndex = function sortedIndex(array, value, callback) {
 };
 
 })();
-
-
-// ---
-// inside: src/util/scratchpad.js
-
 /*
  * scratchpad
  * thread-safe management of temporary (voletile)
@@ -2714,11 +2657,6 @@ Physics.scratchpad = (function(){
     return Scratchpad;
 
 })();
-
-
-// ---
-// inside: src/util/pubsub.js
-
 (function(){
 
     var defaultPriority = 1;
@@ -2953,11 +2891,6 @@ Physics.scratchpad = (function(){
 
     Physics.util.pubsub = PubSub;
 })();
-
-
-// ---
-// inside: src/util/ticker.js
-
 /**
  * class Physics.util.ticker
  *
@@ -3080,11 +3013,6 @@ Physics.scratchpad = (function(){
     };
 
 }(this));
-
-
-// ---
-// inside: src/core/query.js
-
 (function (window) {
 
     /*
@@ -3409,11 +3337,6 @@ Physics.scratchpad = (function(){
     Physics.query = Query;
 
 })(this);
-
-
-// ---
-// inside: src/core/behavior.js
-
 (function(){
 
     var defaults = {
@@ -3567,12 +3490,7 @@ Physics.scratchpad = (function(){
         behave: null
     });
 
-}());
-
-// ---
-// inside: src/core/body.js
-
-(function(){
+}());(function(){
 
     var defaults = {
 
@@ -3698,7 +3616,10 @@ Physics.scratchpad = (function(){
                     acc: 0.0
                 },
                 old: {
-                    pos: new vector(),
+                    // old.pos is null to serve as sentinel for first-integration detection;
+                    // integrators create a real vector on first use. old.vel stays as vector
+                    // because it's used in .equals() checks.
+                    pos: null,
                     vel: new vector(),
                     acc: new vector(),
                     angular: {
@@ -4122,11 +4043,6 @@ Physics.scratchpad = (function(){
     };
 
 }());
-
-
-// ---
-// inside: src/core/geometry.js
-
 (function(){
     /** related to: Physics.util.decorator
      * Physics.geometry( name[, options] ) -> Geometry
@@ -4239,12 +4155,7 @@ Physics.scratchpad = (function(){
         }
     });
 
-}());
-
-// ---
-// inside: src/core/geometry-helpers.js
-
-/*
+}());/*
  * Geometry helper functions
  */
 
@@ -4570,11 +4481,6 @@ Physics.geometry.nearestPointOnLine = function nearestPointOnLine( pt, linePt1, 
     scratch.done();
     return p;
 };
-
-
-// ---
-// inside: src/core/integrator.js
-
 (function(){
 
     var defaults = {
@@ -4753,11 +4659,6 @@ Physics.geometry.nearestPointOnLine = function nearestPointOnLine( pt, linePt1, 
     });
 
 }());
-
-
-// ---
-// inside: src/core/renderer.js
-
 (function(){
 
     var defaults = {
@@ -4995,11 +4896,6 @@ Physics.geometry.nearestPointOnLine = function nearestPointOnLine( pt, linePt1, 
     });
 
 }());
-
-
-// ---
-// inside: src/core/world.js
-
 /** related to: Physics
  * class Physics.world
  *
@@ -5162,6 +5058,7 @@ Physics.geometry.nearestPointOnLine = function nearestPointOnLine( pt, linePt1, 
             this._integrator = null;
             this._renderer = null;
             this._paused = false;
+            this._justUnpaused = false;
             this._warp = 1;
             this._time = 0;
 
@@ -5664,14 +5561,25 @@ Physics.geometry.nearestPointOnLine = function nearestPointOnLine( pt, linePt1, 
                 ;
 
             // if it's paused, don't step
-            // or if it's the first step...
-            if ( this._paused || this._animTime === undefined ){
-                this._animTime = now || this._animTime || Physics.util.ticker.now();
-
-                if ( !this._paused ){
-                    this.emit('step', meta);
-                }
+            if ( this._paused ){
+                // do not update _animTime during pause so the first
+                // post-resume step uses the last completed pre-pause state
                 return this;
+            }
+
+            // if it's the first step, just initialize timing
+            if ( this._animTime === undefined ){
+                this._animTime = now || Physics.util.ticker.now();
+                this.emit('step', meta);
+                return this;
+            }
+
+            // first step after unpause: use exactly one animDt worth of time
+            // regardless of how long the pause was, so the completed
+            // pre-pause state is the only input to this step
+            if ( this._justUnpaused ){
+                this._animTime = (now || (this._animTime + animDt)) - animDt;
+                this._justUnpaused = false;
             }
 
             // new time is specified, or just one iteration ahead
@@ -5781,6 +5689,9 @@ Physics.geometry.nearestPointOnLine = function nearestPointOnLine( pt, linePt1, 
         unpause: function(){
 
             this._paused = false;
+            // flag that the next step is the first after unpause
+            // so it uses exactly one animDt regardless of pause duration
+            this._justUnpaused = true;
             this.emit('unpause');
             return this;
         },
@@ -5824,26 +5735,7 @@ Physics.geometry.nearestPointOnLine = function nearestPointOnLine( pt, linePt1, 
     Physics.world = World;
 
 }());
-
-
-// ---
-// inside: src/integrators/verlet.js
-
 Physics.integrator('verlet', function( parent ){
-
-    // for this integrator we need to know if the object has been integrated before
-    // so let's add a mixin to bodies
-
-    Physics.body.mixin({
-
-        started: function( val ){
-            if ( val !== undefined ){
-                this._started = true;
-            }
-
-            return !!this._started;
-        }
-    });
 
 
     return {
@@ -5860,6 +5752,7 @@ Physics.integrator('verlet', function( parent ){
 
             // call parent init
             parent.init.call(this, options);
+
         },
 
         // extended
@@ -5889,13 +5782,18 @@ Physics.integrator('verlet', function( parent ){
                     // x = x + (v + a * dt * dt)
 
                     // use the velocity in vel if the velocity has been changed manually
-                    if (state.vel.equals( state.old.vel ) && body.started()){
+                    if (state.vel.equals( state.old.vel ) && state.old.pos){
 
                         // Get velocity by subtracting old position from curr position
                         state.vel.clone( state.pos ).vsub( state.old.pos );
 
                     } else {
 
+                        // first integration or explicit velocity change:
+                        // set old.pos so the verlet formula above works on subsequent steps
+                        if (!state.old.pos){
+                            state.old.pos = new Physics.vector();
+                        }
                         state.old.pos.clone( state.pos ).vsub( state.vel );
                         // so we need to scale the value by dt so it
                         // complies with other integration methods
@@ -5925,7 +5823,7 @@ Physics.integrator('verlet', function( parent ){
                     // Angular components
                     //
 
-                    if (state.angular.vel === state.old.angular.vel && body.started()){
+                    if (state.angular.vel === state.old.angular.vel && state.old.pos){
 
                         state.angular.vel = (state.angular.pos - state.old.angular.pos);
 
@@ -5940,7 +5838,6 @@ Physics.integrator('verlet', function( parent ){
                     state.old.angular.vel = state.angular.vel;
                     state.angular.acc = 0;
 
-                    body.started( true );
 
                 } else {
                     // set the velocity and acceleration to zero!
@@ -6006,11 +5903,458 @@ Physics.integrator('verlet', function( parent ){
         }
     };
 });
+Physics.integrator('improved-euler', function( parent ){
+
+    return {
+        /**
+         * class ImprovedEuler < Integrator
+         *
+         * `Physics.integrator('improved-euler')`.
+         *
+         * The improved euler integrator.
+         **/
+
+        // extended
+        init: function( options ){
+
+            // call parent init
+            parent.init.call(this, options);
+        },
+
+        // extended
+        integrateVelocities: function( bodies, dt ){
+
+            // half the timestep squared
+            var drag = 1 - this.options.drag
+                ,body = null
+                ,state
+                ;
+
+            for ( var i = 0, l = bodies.length; i < l; ++i ){
+
+                body = bodies[ i ];
+                state = body.state;
+
+                // only integrate if the body isn't fixed
+                if ( body.treatment !== 'static' && !body.sleep( dt ) ){
+
+                    // Inspired from https://github.com/soulwire/Coffee-Physics
+                    // @licence MIT
+                    //
+                    // x += (v * dt) + (a * 0.5 * dt * dt)
+                    // v += a * dt
 
 
-// ---
-// inside: src/geometries/point.js
+                    // Scale force to mass.
+                    // state.acc.mult( body.massInv );
 
+                    // Remember velocity for future use.
+                    state.old.vel.clone( state.vel );
+
+                    // remember original acc
+                    state.old.acc.clone( state.acc );
+
+                    // Update velocity first so we can reuse the acc vector.
+                    // a *= dt
+                    // v += a ...
+                    state.vel.vadd( state.acc.mult( dt ) );
+
+                    // Apply "air resistance".
+                    if ( drag ){
+
+                        state.vel.mult( drag );
+                    }
+
+                    // Reset accel
+                    state.acc.zero();
+
+                    //
+                    // Angular components
+                    //
+
+                    state.old.angular.vel = state.angular.vel;
+                    state.angular.vel += state.angular.acc * dt;
+                    state.angular.acc = 0;
+
+                } else {
+                    // set the velocity and acceleration to zero!
+                    state.vel.zero();
+                    state.acc.zero();
+                    state.angular.vel = 0;
+                    state.angular.acc = 0;
+                }
+            }
+        },
+
+        // extended
+        integratePositions: function( bodies, dt ){
+
+            // half the timestep squared
+            var halfdtdt = 0.5 * dt * dt
+                ,body = null
+                ,state
+                // use cached vector instances
+                // so we don't need to recreate them in a loop
+                ,scratch = Physics.scratchpad()
+                ,vel = scratch.vector()
+                ,angVel
+                ;
+
+            for ( var i = 0, l = bodies.length; i < l; ++i ){
+
+                body = bodies[ i ];
+                state = body.state;
+
+                // only integrate if the body isn't fixed
+                if ( body.treatment !== 'static' && !body.sleep() ){
+
+
+                    // Store previous location.
+                    state.old.pos.clone( state.pos );
+
+                    // Update position.
+                    // ...
+                    // oldV *= dt
+                    // a *= 0.5 * dt
+                    // x += oldV + a
+                    vel.clone( state.old.vel );
+                    state.pos.vadd( vel.mult( dt ) ).vadd( state.old.acc.mult( halfdtdt ) );
+
+                    state.old.acc.zero();
+
+                    //
+                    // Angular components
+                    //
+
+                    state.old.angular.pos = state.angular.pos;
+                    state.angular.pos += state.old.angular.vel * dt + state.old.angular.acc * halfdtdt;
+                    state.old.angular.acc = 0;
+
+                }
+            }
+
+            scratch.done();
+        }
+    };
+});
+Physics.integrator('velocity-verlet', function( parent ){
+
+
+    return {
+        /**
+         * class VelocityVerlet < Integrator
+         *
+         * `Physics.integrator('velocity-verlet')`.
+         *
+         * The velocity-verlet integrator.
+         **/
+
+        // extended
+        init: function( options ){
+
+            // call parent init
+            parent.init.call(this, options);
+
+            // track bodies that have been integrated
+            this._startedBodies = {};
+        },
+
+        /**
+         * Integrator#integrate( bodies, dt ) -> this
+         * - bodies (Array): List of bodies to integrate
+         * - dt (Number): Timestep size
+         *
+         * Integrate bodies by timestep.
+         *
+         * Will emit `integrate:velocities` and `integrate:positions`
+         * events on the world.
+         **/
+        integrate: function( bodies, dt ){
+
+            var world = this._world;
+
+            this.integratePositions( bodies, dt );
+
+            if ( world ){
+                world.emit('integrate:positions', {
+                    bodies: bodies,
+                    dt: dt
+                });
+            }
+
+            this.integrateVelocities( bodies, dt );
+
+            if ( world ){
+                world.emit('integrate:velocities', {
+                    bodies: bodies,
+                    dt: dt
+                });
+            }
+
+            return this;
+        },
+
+        // extended
+        integrateVelocities: function( bodies, dt ){
+
+            // half the timestep
+            var dtdt = dt * dt
+                ,drag = 1 - this.options.drag
+                ,body = null
+                ,state
+                ;
+
+            for ( var i = 0, l = bodies.length; i < l; ++i ){
+
+                body = bodies[ i ];
+                state = body.state;
+
+                // only integrate if the body isn't static
+                if ( body.treatment !== 'static' && !body.sleep() ){
+
+                    // v = v_prev + 0.5 * (a_prev + a) * dt
+                    // x = x_prev + v_prev * dt + 0.5 * a_prev * dt * dt
+
+                    // Apply "air resistance".
+                    if ( drag ){
+
+                        state.vel.mult( drag );
+                    }
+
+                    // Apply acceleration
+                    // v += 0.5 * (a_prev + a) * dt
+                    state.old.vel.clone( state.vel );
+                    state.vel.vadd( state.old.acc.vadd( state.acc ).mult( 0.5 * dt ) );
+
+                    // Reset accel
+                    state.old.acc.clone( state.acc );
+                    state.acc.zero();
+
+                    //
+                    // Angular components
+                    //
+
+                    state.old.angular.vel = state.angular.vel;
+                    state.old.angular.acc = state.angular.acc;
+
+                    state.angular.vel += 0.5 * (state.angular.acc + state.old.angular.acc) * dt;
+
+                    state.angular.acc = 0;
+
+                    this._startedBodies[ body.uid ] = true;
+
+                } else {
+                    // set the velocity and acceleration to zero!
+                    state.vel.zero();
+                    state.acc.zero();
+                    state.angular.vel = 0;
+                    state.angular.acc = 0;
+                }
+            }
+        },
+
+        // extended
+        integratePositions: function( bodies, dt ){
+
+            // half the timestep
+            var dtdt = dt * dt
+                ,body = null
+                ,state
+                ;
+
+            for ( var i = 0, l = bodies.length; i < l; ++i ){
+
+                body = bodies[ i ];
+                state = body.state;
+
+                // only integrate if the body isn't static
+                if ( body.treatment !== 'static' && !body.sleep( dt ) ){
+
+                    // x = x_prev + v_prev * dt + 0.5 * a_prev * dt * dt
+
+                    // use the velocity in vel if the velocity has been changed manually
+                    if ( !body.started() ){
+
+                        // Set old vals on first integration
+                        state.old.acc.clone( state.acc );
+                        state.old.acc.mult( dt );
+                        state.old.vel.clone( state.vel ).vsub( state.old.acc );
+                        state.old.acc.mult( 1/dt );
+                    }
+
+                    // Store old position.
+                    // xold = x
+                    state.old.pos.clone( state.pos );
+
+                    state.old.vel.mult( dt );
+                    state.old.acc.mult( 0.5 * dtdt );
+                    state.pos.vadd( state.old.vel ).vadd( state.old.acc );
+
+                    // revert
+                    state.old.vel.mult( 1/dt );
+                    state.old.acc.mult( 2 / dtdt );
+
+                    //
+                    // Angular components
+                    //
+
+                    if ( !body.started() ){
+
+                        // Set old vals on first integration
+                        state.old.angular.acc = state.angular.acc;
+                        state.old.angular.vel = state.angular.vel - state.old.angular.acc * dt;
+                    }
+
+                    state.old.angular.pos = state.angular.pos;
+
+                    state.angular.pos += state.angular.vel * dt + 0.5 * state.old.angular.acc * dtdt;
+                }
+            }
+        }
+    };
+});
+Physics.integrator('velocity-verlet-alt', function( parent ){
+
+
+    return {
+        /**
+         * class VelocityVerlet < Integrator
+         *
+         * `Physics.integrator('velocity-verlet')`.
+         *
+         * The velocity-verlet integrator.
+         **/
+
+        // extended
+        init: function( options ){
+
+            // call parent init
+            parent.init.call(this, options);
+
+            // track bodies that have been integrated
+            this._startedBodies = {};
+        },
+
+        // extended
+        integrateVelocities: function( bodies, dt ){
+
+            // half the timestep
+            var dtdt = dt * dt
+                ,drag = 1 - this.options.drag
+                ,body = null
+                ,state
+                ;
+
+            for ( var i = 0, l = bodies.length; i < l; ++i ){
+
+                body = bodies[ i ];
+                state = body.state;
+
+                // only integrate if the body isn't static
+                if ( body.treatment !== 'static' ){
+
+                    // v = v_prev + 0.5 * (a_prev + a) * dt
+                    // x = x_prev + v_prev * dt + 0.5 * a_prev * dt * dt
+
+                    // use the velocity in vel if the velocity has been changed manually
+                    if ( !body.started() ){
+
+                        // Set old vals on first integration
+                        state.old.acc.clone( state.acc );
+                        state.old.acc.mult( dt );
+                        state.old.vel.clone( state.vel ).vsub( state.old.acc );
+                        state.old.acc.mult( 1/dt );
+                    }
+
+                    // Apply "air resistance".
+                    if ( drag ){
+
+                        state.vel.mult( drag );
+                    }
+
+                    // Apply acceleration
+                    // v += 0.5 * (a_prev + a) * dt
+                    state.vel.vadd( state.old.acc.vadd( state.acc ).mult( 0.5 * dt ) );
+
+                    // Reset accel
+                    // state.acc.zero();
+
+                    //
+                    // Angular components
+                    //
+
+                    if ( !body.started() ){
+
+                        // Set old vals on first integration
+                        state.old.angular.acc = state.angular.acc;
+                        state.old.angular.vel = state.angular.vel - state.old.angular.acc * dt;
+                    }
+
+                    state.angular.vel += 0.5 * (state.angular.acc + state.old.angular.acc) * dt;
+                    state.angular.acc = 0;
+
+                    this._startedBodies[ body.uid ] = true;
+
+                } else {
+                    // set the velocity and acceleration to zero!
+                    state.vel.zero();
+                    state.acc.zero();
+                    state.angular.vel = 0;
+                    state.angular.acc = 0;
+                }
+            }
+        },
+
+        // extended
+        integratePositions: function( bodies, dt ){
+
+            // half the timestep
+            var dtdt = dt * dt
+                ,body = null
+                ,state
+                ;
+
+            for ( var i = 0, l = bodies.length; i < l; ++i ){
+
+                body = bodies[ i ];
+                state = body.state;
+
+                // only integrate if the body isn't static
+                if ( body.treatment !== 'static' ){
+
+                    // x = x_prev + v_prev * dt + 0.5 * a_prev * dt * dt
+
+                    // Store old position.
+                    // xold = x
+                    state.old.pos.clone( state.pos );
+
+                    state.old.vel.mult( dt );
+                    state.old.acc.mult( 0.5 * dtdt );
+                    state.pos.vadd( state.old.vel ).vadd( state.old.acc );
+
+                    // store calculated velocity
+                    state.old.vel.clone( state.vel );
+
+                    // store old acc
+                    state.old.acc.clone( state.acc );
+
+                    // Reset accel
+                    state.acc.zero();
+
+                    //
+                    // Angular components
+                    //
+                    state.old.angular.pos = state.angular.pos;
+
+                    state.angular.pos += state.angular.vel * dt + 0.5 * state.old.angular.acc * dtdt;
+                    state.old.angular.vel = state.angular.vel;
+                    state.old.angular.acc = state.angular.acc;
+                    state.angular.acc = 0;
+                }
+            }
+        }
+    };
+});
 /** alias of: Geometry
  * class PointGeometry < Geometry
  *
@@ -6019,31 +6363,6 @@ Physics.integrator('verlet', function( parent ){
  * The point geometry represents a point.
  **/
 Physics.geometry('point', function( parent ){});
-
-
-// ---
-// inside: src/bodies/point.js
-
-/** alias of: Body
- * class PointBody < Body
- *
- * Physics.body('point')
- *
- * The point body represents a point.
- **/
-Physics.body('point', function( parent ){
-    return {
-        init: function( opts ){
-            parent.init.call( this, opts );
-            this.moi = 0;
-        }
-    };
-});
-
-
-// ---
-// inside: src/geometries/circle.js
-
 /** 
  * class CircleGeometry < Geometry
  *
@@ -6127,189 +6446,6 @@ Physics.geometry('circle', function( parent ){
         }
     };
 });
-
-
-// ---
-// inside: src/geometries/compound.js
-
-/**
- * class CompoundGeometry < Geometry
- *
- * Physics.geometry('compound')
- *
- * Geometry for compound shapes.
- *
- * Example:
- *
- * ```javascript
- * var thing = Physics.geometry('compound');
- * thing.addChild( child, pos, rotation );
- * ```
- **/
-Physics.geometry('compound', function( parent ){
-
-    var defaults = {
-
-    };
-
-    return {
-
-        // extended
-        init: function( options ){
-
-            var self = this;
-
-            // call parent init method
-            parent.init.call(this, options);
-
-            this.options.defaults( defaults );
-            this.options( options );
-
-            this.children = [];
-        },
-
-        /**
-         * CompoundGeometry#addChild( geometry, pos ) -> this
-         * - geometry (Geometry): The child to add.
-         * - pos (Physics.vector): The position to add the child at.
-         * - angle (Number): The rotation angle
-         *
-         * Add a child at relative position.
-         **/
-        addChild: function( geometry, pos, angle ){
-
-            this._aabb = null;
-            this.children.push({
-                g: geometry
-                ,pos: new Physics.vector( pos )
-                ,angle: angle
-            });
-
-            return this;
-        },
-
-        /**
-         * CompoundGeometry#clear() -> this
-         *
-         * Remove all children.
-         **/
-        clear: function(){
-
-            this._aabb = null;
-            this.children = [];
-
-            return this;
-        },
-
-        // extended
-        aabb: function( angle ){
-
-            if (!angle && this._aabb){
-                return Physics.aabb.clone( this._aabb );
-            }
-
-            var b
-                ,aabb
-                ,ch
-                ,ret
-                ,scratch = Physics.scratchpad()
-                ,pos = Physics.vector()
-                ;
-
-            angle = angle || 0;
-
-            for ( var i = 0, l = this.children.length; i < l; i++ ) {
-                ch = this.children[ i ];
-                // the aabb rotated by overall angle and the child rotation
-                aabb = ch.g.aabb( angle + ch.angle );
-                pos.clone( ch.pos );
-                if ( angle ){
-                    // get the child's position rotated if needed
-                    pos.rotate( angle );
-                }
-                // move the aabb to the child's position
-                aabb.x += pos._[0];
-                aabb.y += pos._[1];
-                ret = ret ? Physics.aabb.union(ret, aabb, true) : aabb;
-            }
-
-            if ( !angle ){
-                // if we don't have an angle specified (or it's zero)
-                // then we can cache this result
-                this._aabb = Physics.aabb.clone( ret );
-            }
-
-            return scratch.done( ret );
-        },
-
-        // extended
-        // NOTE: unlike other geometries this can't be used in the
-        // GJK algorithm because the shape isn't garanteed to be convex
-        getFarthestHullPoint: function( dir, result ){
-
-            var ch
-                ,i
-                ,l = this.children.length
-                ,scratch = Physics.scratchpad()
-                ,v = scratch.vector()
-                ,len = 0
-                ,maxlen = 0
-                ;
-
-            result = result || new Physics.vector();
-
-            // find the one with the largest projection along dir
-            for ( i = 0; i < l; i++ ) {
-                ch = this.children[ i ];
-                ch.g.getFarthestHullPoint( dir.rotate(-ch.angle), v );
-                len = v.rotate(ch.angle).vadd( ch.pos ).proj( dir.rotate(ch.angle) );
-
-                if ( len > maxlen ){
-                    maxlen = len;
-                    result.swap( v );
-                }
-            }
-
-            return scratch.done( result );
-        },
-
-        // extended
-        // NOTE: unlike other geometries this can't be used in the
-        // GJK algorithm because the shape isn't garanteed to be convex
-        getFarthestCorePoint: function( dir, result, margin ){
-
-            var ch
-                ,i
-                ,l = this.children.length
-                ,scratch = Physics.scratchpad()
-                ,v = scratch.vector()
-                ,len = 0
-                ,maxlen = 0
-                ;
-
-            result = result || new Physics.vector();
-
-            // find the one with the largest projection along dir
-            for ( i = 0; i < l; i++ ) {
-                ch = this.children[ i ];
-                ch.g.getFarthestCorePoint(dir.rotate(-ch.angle), v, margin );
-                len = v.rotate(ch.angle).vadd( ch.pos ).proj( dir.rotate(ch.angle) );
-
-                if ( len > maxlen ){
-                    maxlen = len;
-                    result.swap( v );
-                }
-            }
-
-            return scratch.done( result );
-        }
-    };
-});
-
-
-// ---
-// inside: src/geometries/convex-polygon.js
-
 /**
  * class ConvexPolygonGeometry < Geometry
  *
@@ -6529,11 +6665,6 @@ Physics.geometry('convex-polygon', function( parent ){
         }
     };
 });
-
-
-// ---
-// inside: src/geometries/rectangle.js
-
 /**
  * class RectangleGeometry < Geometry
  *
@@ -6640,11 +6771,194 @@ Physics.geometry('rectangle', function( parent ){
         }
     };
 });
+/**
+ * class CompoundGeometry < Geometry
+ *
+ * Physics.geometry('compound')
+ *
+ * Geometry for compound shapes.
+ *
+ * Example:
+ *
+ * ```javascript
+ * var thing = Physics.geometry('compound');
+ * thing.addChild( child, pos, rotation );
+ * ```
+ **/
+Physics.geometry('compound', function( parent ){
 
+    var defaults = {
 
-// ---
-// inside: src/bodies/circle.js
+    };
 
+    return {
+
+        // extended
+        init: function( options ){
+
+            var self = this;
+
+            // call parent init method
+            parent.init.call(this, options);
+
+            this.options.defaults( defaults );
+            this.options( options );
+
+            this.children = [];
+        },
+
+        /**
+         * CompoundGeometry#addChild( geometry, pos ) -> this
+         * - geometry (Geometry): The child to add.
+         * - pos (Physics.vector): The position to add the child at.
+         * - angle (Number): The rotation angle
+         *
+         * Add a child at relative position.
+         **/
+        addChild: function( geometry, pos, angle ){
+
+            this._aabb = null;
+            this.children.push({
+                g: geometry
+                ,pos: new Physics.vector( pos )
+                ,angle: angle
+            });
+
+            return this;
+        },
+
+        /**
+         * CompoundGeometry#clear() -> this
+         *
+         * Remove all children.
+         **/
+        clear: function(){
+
+            this._aabb = null;
+            this.children = [];
+
+            return this;
+        },
+
+        // extended
+        aabb: function( angle ){
+
+            if (!angle && this._aabb){
+                return Physics.aabb.clone( this._aabb );
+            }
+
+            var b
+                ,aabb
+                ,ch
+                ,ret
+                ,scratch = Physics.scratchpad()
+                ,pos = Physics.vector()
+                ;
+
+            angle = angle || 0;
+
+            for ( var i = 0, l = this.children.length; i < l; i++ ) {
+                ch = this.children[ i ];
+                // the aabb rotated by overall angle and the child rotation
+                aabb = ch.g.aabb( angle + ch.angle );
+                pos.clone( ch.pos );
+                if ( angle ){
+                    // get the child's position rotated if needed
+                    pos.rotate( angle );
+                }
+                // move the aabb to the child's position
+                aabb.x += pos._[0];
+                aabb.y += pos._[1];
+                ret = ret ? Physics.aabb.union(ret, aabb, true) : aabb;
+            }
+
+            if ( !angle ){
+                // if we don't have an angle specified (or it's zero)
+                // then we can cache this result
+                this._aabb = Physics.aabb.clone( ret );
+            }
+
+            return scratch.done( ret );
+        },
+
+        // extended
+        // NOTE: unlike other geometries this can't be used in the
+        // GJK algorithm because the shape isn't garanteed to be convex
+        getFarthestHullPoint: function( dir, result ){
+
+            var ch
+                ,i
+                ,l = this.children.length
+                ,scratch = Physics.scratchpad()
+                ,v = scratch.vector()
+                ,len = 0
+                ,maxlen = 0
+                ;
+
+            result = result || new Physics.vector();
+
+            // find the one with the largest projection along dir
+            for ( i = 0; i < l; i++ ) {
+                ch = this.children[ i ];
+                ch.g.getFarthestHullPoint( dir.rotate(-ch.angle), v );
+                len = v.rotate(ch.angle).vadd( ch.pos ).proj( dir.rotate(ch.angle) );
+
+                if ( len > maxlen ){
+                    maxlen = len;
+                    result.swap( v );
+                }
+            }
+
+            return scratch.done( result );
+        },
+
+        // extended
+        // NOTE: unlike other geometries this can't be used in the
+        // GJK algorithm because the shape isn't garanteed to be convex
+        getFarthestCorePoint: function( dir, result, margin ){
+
+            var ch
+                ,i
+                ,l = this.children.length
+                ,scratch = Physics.scratchpad()
+                ,v = scratch.vector()
+                ,len = 0
+                ,maxlen = 0
+                ;
+
+            result = result || new Physics.vector();
+
+            // find the one with the largest projection along dir
+            for ( i = 0; i < l; i++ ) {
+                ch = this.children[ i ];
+                ch.g.getFarthestCorePoint(dir.rotate(-ch.angle), v, margin );
+                len = v.rotate(ch.angle).vadd( ch.pos ).proj( dir.rotate(ch.angle) );
+
+                if ( len > maxlen ){
+                    maxlen = len;
+                    result.swap( v );
+                }
+            }
+
+            return scratch.done( result );
+        }
+    };
+});
+/** alias of: Body
+ * class PointBody < Body
+ *
+ * Physics.body('point')
+ *
+ * The point body represents a point.
+ **/
+Physics.body('point', function( parent ){
+    return {
+        init: function( opts ){
+            parent.init.call( this, opts );
+            this.moi = 0;
+        }
+    };
+});
 /*
  * @requires geometries/circle
  */
@@ -6699,11 +7013,130 @@ Physics.body('circle', function( parent ){
         }
     };
 });
+/*
+ * @requires geometries/convex-polygon
+ */
+ /**
+  * class ConvexPolygonBody < Body
+  *
+  * Physics.body('convex-polygon')
+  *
+  * Body for convex polygons. The position of the body is the centroid of the polygon.
+  *
+  * Additional config options:
+  *
+  * - vertices: Array of [[Vectorish]] objects representing the polygon vertices in clockwise (or counterclockwise) order.
+  *
+  * Example:
+  *
+  * ```javascript
+  * var pentagon = Physics.body('convex-polygon', {
+  *     // place the centroid of the polygon at (300, 200)
+  *     x: 300,
+  *     y: 200,
+  *     // the centroid is automatically calculated and used to position the shape
+  *     vertices: [
+  *         { x: 0, y: -30 },
+  *         { x: -29, y: -9 },
+  *         { x: -18, y: 24 },
+  *         { x: 18, y: 24 },
+  *         { x: 29, y: -9 }
+  *     ]
+  * });
+  * ```
+  **/
+Physics.body('convex-polygon', function( parent ){
 
+    var defaults = {
 
-// ---
-// inside: src/bodies/compound.js
+    };
 
+    return {
+
+        // extended
+        init: function( options ){
+
+            // call parent init method
+            parent.init.call(this, options);
+
+            options = Physics.util.extend({}, defaults, options);
+
+            this.geometry = Physics.geometry('convex-polygon', {
+                vertices: options.vertices
+            });
+
+            this.recalc();
+        },
+
+        // extended
+        recalc: function(){
+            parent.recalc.call(this);
+            // moment of inertia
+            this.moi = Physics.geometry.getPolygonMOI( this.geometry.vertices );
+        }
+    };
+});
+/*
+ * @requires geometries/rectangle
+ */
+ /**
+  * class RectangleBody < Body
+  *
+  * Physics.body('rectangle')
+  *
+  * Body for rectangles. The position of the body is the centroid of the rectangle.
+  *
+  * Additional config options:
+  *
+  * - width: The width
+  * - height: The height
+  *
+  * Example:
+  *
+  * ```javascript
+  * var rect = Physics.body('rectangle', {
+  *     // place the centroid of the rectangle at (300, 200)
+  *     x: 300,
+  *     y: 200,
+  *     width: 30,
+  *     height: 40
+  * });
+  * ```
+  **/
+Physics.body('rectangle', function( parent ){
+
+    var defaults = {
+
+    };
+
+    return {
+
+        // extended
+        init: function( options ){
+
+            // call parent init method
+            parent.init.call(this, options);
+
+            options = Physics.util.extend({}, defaults, options);
+
+            this.geometry = Physics.geometry('rectangle', {
+                width: options.width,
+                height: options.height
+            });
+
+            this.recalc();
+        },
+
+        // extended
+        recalc: function(){
+            var w = this.geometry.width;
+            var h = this.geometry.height;
+            parent.recalc.call(this);
+            // moment of inertia
+            this.moi = ( w*w + h*h ) * this.mass / 12;
+        }
+    };
+});
 /*
  * @requires geometries/compound
  */
@@ -6895,47 +7328,26 @@ Physics.body('compound', function( parent ){
         }
     };
 });
+/**
+ * class VerletConstraintsBehavior < Behavior
+ *
+ * `Physics.behavior('verlet-constraints')`.
+ *
+ * Verlet constraints manager.
+ *
+ * Handles distance constraints, and angle constraints
+ *
+ * Additional options include:
+ * - iterations: The number of iterations to take to relax the constraints. (default: `2`)
+ **/
+Physics.behavior('verlet-constraints', function( parent ){
 
-
-// ---
-// inside: src/bodies/convex-polygon.js
-
-/*
- * @requires geometries/convex-polygon
- */
- /**
-  * class ConvexPolygonBody < Body
-  *
-  * Physics.body('convex-polygon')
-  *
-  * Body for convex polygons. The position of the body is the centroid of the polygon.
-  *
-  * Additional config options:
-  *
-  * - vertices: Array of [[Vectorish]] objects representing the polygon vertices in clockwise (or counterclockwise) order.
-  *
-  * Example:
-  *
-  * ```javascript
-  * var pentagon = Physics.body('convex-polygon', {
-  *     // place the centroid of the polygon at (300, 200)
-  *     x: 300,
-  *     y: 200,
-  *     // the centroid is automatically calculated and used to position the shape
-  *     vertices: [
-  *         { x: 0, y: -30 },
-  *         { x: -29, y: -9 },
-  *         { x: -18, y: 24 },
-  *         { x: 18, y: 24 },
-  *         { x: 29, y: -9 }
-  *     ]
-  * });
-  * ```
-  **/
-Physics.body('convex-polygon', function( parent ){
+    var TWOPI = 2 * Math.PI;
 
     var defaults = {
 
+        // number of iterations to resolve constraints
+        iterations: 2
     };
 
     return {
@@ -6943,97 +7355,406 @@ Physics.body('convex-polygon', function( parent ){
         // extended
         init: function( options ){
 
-            // call parent init method
-            parent.init.call(this, options);
+            parent.init.call( this );
+            this.options.defaults( defaults );
+            this.options( options );
 
-            options = Physics.util.extend({}, defaults, options);
-
-            this.geometry = Physics.geometry('convex-polygon', {
-                vertices: options.vertices
-            });
-
-            this.recalc();
+            this._distanceConstraints = [];
+            this._angleConstraints = [];
         },
 
         // extended
-        recalc: function(){
-            parent.recalc.call(this);
-            // moment of inertia
-            this.moi = Physics.geometry.getPolygonMOI( this.geometry.vertices );
-        }
-    };
-});
+        connect: function( world ){
 
+            var intg = world.integrator();
 
-// ---
-// inside: src/bodies/rectangle.js
+            if ( intg && intg.name.indexOf('verlet') < 0 ){
 
-/*
- * @requires geometries/rectangle
- */
- /**
-  * class RectangleBody < Body
-  *
-  * Physics.body('rectangle')
-  *
-  * Body for rectangles. The position of the body is the centroid of the rectangle.
-  *
-  * Additional config options:
-  *
-  * - width: The width
-  * - height: The height
-  *
-  * Example:
-  *
-  * ```javascript
-  * var rect = Physics.body('rectangle', {
-  *     // place the centroid of the rectangle at (300, 200)
-  *     x: 300,
-  *     y: 200,
-  *     width: 30,
-  *     height: 40
-  * });
-  * ```
-  **/
-Physics.body('rectangle', function( parent ){
+                throw 'The rigid constraint manager needs a world with a "verlet" compatible integrator.';
+            }
 
-    var defaults = {
-
-    };
-
-    return {
-
-        // extended
-        init: function( options ){
-
-            // call parent init method
-            parent.init.call(this, options);
-
-            options = Physics.util.extend({}, defaults, options);
-
-            this.geometry = Physics.geometry('rectangle', {
-                width: options.width,
-                height: options.height
-            });
-
-            this.recalc();
+            world.on('integrate:positions', this.resolve, this);
         },
 
         // extended
-        recalc: function(){
-            var w = this.geometry.width;
-            var h = this.geometry.height;
-            parent.recalc.call(this);
-            // moment of inertia
-            this.moi = ( w*w + h*h ) * this.mass / 12;
+        disconnect: function( world ){
+
+            world.off('integrate:positions', this.resolve, this);
+        },
+
+        /**
+         * VerletConstraintsBehavior#drop() -> this
+         *
+         * Remove all constraints
+         **/
+        drop: function(){
+
+            // drop the current constraints
+            this._distanceConstraints = [];
+            this._angleConstraints = [];
+            return this;
+        },
+
+        /**
+         * VerletConstraintsBehavior#distanceConstraint( bodyA, bodyB[, stiffness, targetLength] ) -> Object
+         * - bodyA (Body): First body
+         * - bodyB (Body): Second body
+         * - stiffness (Number): A number between 0 and 1 that represents the stiffness of the constraint. Defaults to: `0.5`
+         * - targetLength (Number): Target length. defaults to current distance between the bodies
+         * + (Object): The constraint data object
+         *
+         * Constrain two bodies to a target relative distance.
+         *
+         * Returns constraint data that can be used to remove the constraint later.
+         *
+         * - `.bodyA` and `.bodyB` are references to the bodies
+         * - `.type` is the type of constraint
+         * - `.id` is the string ID of the constraint
+         * - `.stiffness` is the stiffness
+         * - `.targetLength` is the target length
+         **/
+        distanceConstraint: function( bodyA, bodyB, stiffness, targetLength ){
+
+            var cst;
+
+            if (!bodyA || !bodyB){
+
+                return false;
+            }
+
+            cst = {
+                id: Physics.util.uniqueId('dis-constraint'),
+                type: 'dis',
+                bodyA: bodyA,
+                bodyB: bodyB,
+                stiffness: stiffness || 0.5,
+                targetLength: targetLength || bodyB.state.pos.dist( bodyA.state.pos )
+            };
+
+            cst.targetLengthSq = cst.targetLength * cst.targetLength;
+
+            this._distanceConstraints.push( cst );
+            return cst;
+        },
+
+        /**
+         * VerletConstraintsBehavior#angleConstraint( bodyA, bodyB, bodyC[, stiffness, targetAngle] ) -> Object
+         * - bodyA (Body): First body
+         * - bodyB (Body): Second body
+         * - bodyC (Body): Third body
+         * - stiffness (Number): A number between 0 and 1 that represents the stiffness of the constraint. Defaults to: `0.5`
+         * - targetAngle (Number): Target angle. Defaults to the current angle between bodies
+         * + (Object): The constraint data object
+         *
+         * Constrain three bodies to a target relative angle
+         *
+         * Returns constraint data that can be used to remove the constraint later.
+         *
+         * - `.bodyA`, `.bodyB`, and `.bodyC` are references to the bodies
+         * - `.type` is the type of constraint
+         * - `.id` is the string ID of the constraint
+         * - `.stiffness` is the stiffness
+         * - `.targetAngle` is the target angle
+         **/
+        angleConstraint: function( bodyA, bodyB, bodyC, stiffness, targetAngle ){
+
+            var cst;
+
+            if (!bodyA || !bodyB){
+
+                return false;
+            }
+
+            cst = {
+                id: Physics.util.uniqueId('ang-constraint'),
+                type: 'ang',
+                bodyA: bodyA,
+                bodyB: bodyB,
+                bodyC: bodyC,
+                stiffness: stiffness || 0.5,
+                targetAngle: targetAngle || bodyB.state.pos.angle2( bodyA.state.pos, bodyC.state.pos )
+            };
+
+            this._angleConstraints.push( cst );
+            return cst;
+        },
+
+        /**
+         * VerletConstraintsBehavior#remove( constraintData ) -> this
+         * VerletConstraintsBehavior#remove( constraintId ) -> this
+         * - constraintData (Object): The constraint data returned when creating a constraint
+         * - constraintId (String): The constraint id
+         *
+         * Remove a constraint
+         **/
+        remove: function( cstrOrId ){
+
+            var constraints
+                ,type
+                ,isObj
+                ,i
+                ,l
+                ;
+
+            isObj = Physics.util.isObject( cstrOrId );
+
+            type = (isObj) ? cstrOrId.type : cstrOrId.substr(0, 3);
+            constraints = ( type === 'ang' ) ? this._angleConstraints : this._distanceConstraints;
+
+            if ( isObj ){
+
+                for ( i = 0, l = constraints.length; i < l; ++i ){
+
+                    if ( constraints[ i ] === cstrOrId ){
+
+                        constraints.splice( i, 1 );
+                        return this;
+                    }
+                }
+            } else {
+
+                for ( i = 0, l = constraints.length; i < l; ++i ){
+
+                    if ( constraints[ i ].id === cstrOrId ){
+
+                        constraints.splice( i, 1 );
+                        return this;
+                    }
+                }
+            }
+
+            return this;
+        },
+
+        /** internal
+         * VerletConstraintsBehavior#resolveAngleConstraints( coef )
+         * - coef (Number): Coefficient for this resolution phase
+         *
+         * Resolve angle constraints.
+         **/
+        resolveAngleConstraints: function( coef ){
+
+            var constraints = this._angleConstraints
+                ,scratch = Physics.scratchpad()
+                ,trans = scratch.transform()
+                ,con
+                ,ang
+                ,corr
+                ,proportion
+                ,invMassSum
+                ;
+
+            for ( var i = 0, l = constraints.length; i < l; ++i ){
+
+                con = constraints[ i ];
+
+                ang = con.bodyB.state.pos.angle2( con.bodyA.state.pos, con.bodyC.state.pos );
+                corr = ang - con.targetAngle;
+
+                if (!corr){
+
+                    continue;
+
+                } else if (corr <= -Math.PI){
+
+                    corr += TWOPI;
+
+                } else if (corr >= Math.PI){
+
+                    corr -= TWOPI;
+                }
+
+                trans.setTranslation( con.bodyB.state.pos );
+
+                corr *= -coef * con.stiffness;
+
+                if ( con.bodyA.treatment === 'dynamic' && con.bodyB.treatment === 'dynamic' && con.bodyC.treatment === 'dynamic' ){
+                    invMassSum = 1 / (con.bodyA.mass + con.bodyB.mass + con.bodyC.mass);
+                }
+
+                if ( con.bodyA.treatment === 'dynamic' ){
+
+                    if ( con.bodyB.treatment === 'dynamic' && con.bodyC.treatment === 'dynamic' ){
+
+                        ang = corr * (con.bodyB.mass + con.bodyC.mass) * invMassSum;
+
+                    } else if ( con.bodyB.treatment !== 'dynamic' ){
+
+                        ang = corr * con.bodyC.mass / ( con.bodyC.mass + con.bodyA.mass );
+
+                    } else {
+
+                        ang = corr * con.bodyB.mass / ( con.bodyB.mass + con.bodyA.mass );
+                    }
+
+
+                    trans.setRotation( ang );
+                    con.bodyA.state.pos.translateInv( trans );
+                    con.bodyA.state.pos.rotate( trans );
+                    con.bodyA.state.pos.translate( trans );
+                }
+
+                if ( con.bodyC.treatment === 'dynamic' ){
+
+                    if ( con.bodyA.treatment === 'dynamic' && con.bodyB.treatment === 'dynamic' ){
+
+                        ang = -corr * (con.bodyB.mass + con.bodyA.mass) * invMassSum;
+
+                    } else if ( con.bodyB.treatment !== 'dynamic' ){
+
+                        ang = -corr * con.bodyA.mass / ( con.bodyC.mass + con.bodyA.mass );
+
+                    } else {
+
+                        ang = -corr * con.bodyB.mass / ( con.bodyB.mass + con.bodyC.mass );
+                    }
+
+                    trans.setRotation( ang );
+                    con.bodyC.state.pos.translateInv( trans );
+                    con.bodyC.state.pos.rotate( trans );
+                    con.bodyC.state.pos.translate( trans );
+                }
+
+                if ( con.bodyB.treatment === 'dynamic' ){
+
+                    if ( con.bodyA.treatment === 'dynamic' && con.bodyC.treatment === 'dynamic' ){
+
+                        ang = corr * (con.bodyA.mass + con.bodyC.mass) * invMassSum;
+
+                    } else if ( con.bodyA.treatment !== 'dynamic' ){
+
+                        ang = corr * con.bodyC.mass / ( con.bodyC.mass + con.bodyB.mass );
+
+                    } else {
+
+                        ang = corr * con.bodyA.mass / ( con.bodyA.mass + con.bodyC.mass );
+                    }
+
+                    // ang = corr;
+
+                    trans.setRotation( ang ).setTranslation( con.bodyA.state.pos );
+                    con.bodyB.state.pos.translateInv( trans );
+                    con.bodyB.state.pos.rotate( trans );
+                    con.bodyB.state.pos.translate( trans );
+
+                    trans.setTranslation( con.bodyC.state.pos );
+                    con.bodyB.state.pos.translateInv( trans );
+                    con.bodyB.state.pos.rotateInv( trans );
+                    con.bodyB.state.pos.translate( trans );
+                }
+
+                con.bodyA.sleepCheck();
+                con.bodyB.sleepCheck();
+                con.bodyC.sleepCheck();
+            }
+
+            scratch.done();
+        },
+
+        /** internal
+         * VerletConstraintsBehavior#resolveDistanceConstraints( coef )
+         * - coef (Number): Coefficient for this resolution phase
+         *
+         * Resolve distance constraints.
+         **/
+        resolveDistanceConstraints: function( coef ){
+
+            var constraints = this._distanceConstraints
+                ,scratch = Physics.scratchpad()
+                ,BA = scratch.vector()
+                ,con
+                ,len
+                ,corr
+                ,proportion
+                ;
+
+            for ( var i = 0, l = constraints.length; i < l; ++i ){
+
+                con = constraints[ i ];
+
+                // move constrained bodies to target length based on their
+                // mass proportions
+                BA.clone( con.bodyB.state.pos ).vsub( con.bodyA.state.pos );
+                len = BA.normSq() || 0.0001;
+                corr = coef * con.stiffness * ( len - con.targetLengthSq ) / len;
+
+                BA.mult( corr );
+                proportion = (con.bodyA.treatment !== 'dynamic' || con.bodyB.treatment !== 'dynamic') ? 1 : con.bodyB.mass / (con.bodyA.mass + con.bodyB.mass);
+
+                if ( con.bodyA.treatment === 'dynamic' ){
+
+                    if ( con.bodyB.treatment === 'dynamic' ){
+                        BA.mult( proportion );
+                    }
+
+                    con.bodyA.state.pos.vadd( BA );
+
+                    if ( con.bodyB.treatment === 'dynamic' ){
+                        BA.mult( 1 / proportion );
+                    }
+                }
+
+                if ( con.bodyB.treatment === 'dynamic' ){
+
+                    if ( con.bodyA.treatment === 'dynamic' ){
+                        BA.mult( 1 - proportion );
+                    }
+
+                    con.bodyB.state.pos.vsub( BA );
+                }
+
+                con.bodyA.sleepCheck();
+                con.bodyB.sleepCheck();
+            }
+
+            scratch.done();
+        },
+
+        /** internal
+         * VerletConstraintsBehavior#shuffleConstraints()
+         *
+         * Mix up the constraints.
+         **/
+        shuffleConstraints: function(){
+
+            this._distanceConstraints = Physics.util.shuffle( this._distanceConstraints );
+            this._angleConstraints = Physics.util.shuffle( this._angleConstraints );
+        },
+
+        /** internal
+         * VerletConstraintsBehavior#resolve()
+         *
+         * Resolve all constraints.
+         **/
+        resolve: function(){
+
+            var its = this.options.iterations
+                ,coef = 1 / its
+                ;
+
+            for (var i = 0; i < its; i++){
+
+                // this.shuffleConstraints();
+                this.resolveDistanceConstraints( coef );
+                this.resolveAngleConstraints( coef );
+            }
+        },
+
+        /**
+         * VerletConstraintsBehavior#getConstraints() -> Object
+         * + (Object): The object containing copied arrays of the constraints
+         *
+         * Get all constraints.
+         **/
+        getConstraints: function(){
+
+            return {
+                distanceConstraints: [].concat(this._distanceConstraints),
+                angleConstraints: [].concat(this._angleConstraints)
+            };
         }
     };
 });
-
-
-// ---
-// inside: src/behaviors/attractor.js
-
 /** 
  * class AttractorBehavior < Behavior
  *
@@ -7138,11 +7859,6 @@ Physics.behavior('attractor', function( parent ){
         }
     };
 });
-
-
-// ---
-// inside: src/behaviors/body-collision-detection.js
-
 /**
  * class BodyCollisionDetectionBehavior < Behavior
  *
@@ -7628,11 +8344,6 @@ Physics.behavior('body-collision-detection', function( parent ){
     };
 
 });
-
-
-// ---
-// inside: src/behaviors/body-impulse-response.js
-
 /**
  * class BodyImpulseResponseBehavior < Behavior
  *
@@ -7956,18 +8667,15 @@ Physics.behavior('body-impulse-response', function( parent ){
                 }
 
                 b.state.pos.vadd( b._mtvTotal );
-                b.state.old.pos.vadd( b._mtvTotal );
+                if ( b.state.old.pos ){
+                    b.state.old.pos.vadd( b._mtvTotal );
+                }
                 b._oldmtvTotal.swap( b._mtvTotal );
                 b._mtvTotal.zero();
             }
         }
     };
 });
-
-
-// ---
-// inside: src/behaviors/constant-acceleration.js
-
 /** 
  * class ConstantAccelerationBehavior < Behavior
  *
@@ -8025,12 +8733,7 @@ Physics.behavior('constant-acceleration', function( parent ){
             }
         }
     };
-});
-
-// ---
-// inside: src/behaviors/edge-collision-detection.js
-
-/**
+});/**
  * class EdgeCollisionDetectionBehavior < Behavior
  *
  * `Physics.behavior('edge-collision-detection')`.
@@ -8305,11 +9008,6 @@ Physics.behavior('edge-collision-detection', function( parent ){
     };
 
 });
-
-
-// ---
-// inside: src/behaviors/interactive.js
-
 /**
  * class InteractiveBehavior < Behavior
  *
@@ -8661,11 +9359,6 @@ Physics.behavior('interactive', function( parent ){
         }
     };
 });
-
-
-// ---
-// inside: src/behaviors/newtonian.js
-
 /**
  * class NewtonianBehavior < Behavior
  *
@@ -8800,11 +9493,6 @@ Physics.behavior('newtonian', function( parent ){
         }
     };
 });
-
-
-// ---
-// inside: src/behaviors/sweep-prune.js
-
 /**
  * class SweepPruneBehavior < Behavior
  *
@@ -9308,932 +9996,6 @@ Physics.behavior('sweep-prune', function( parent ){
         }
     };
 });
-
-
-// ---
-// inside: src/behaviors/verlet-constraints.js
-
-/**
- * class VerletConstraintsBehavior < Behavior
- *
- * `Physics.behavior('verlet-constraints')`.
- *
- * Verlet constraints manager.
- *
- * Handles distance constraints, and angle constraints
- *
- * Additional options include:
- * - iterations: The number of iterations to take to relax the constraints. (default: `2`)
- **/
-Physics.behavior('verlet-constraints', function( parent ){
-
-    var TWOPI = 2 * Math.PI;
-
-    var defaults = {
-
-        // number of iterations to resolve constraints
-        iterations: 2
-    };
-
-    return {
-
-        // extended
-        init: function( options ){
-
-            parent.init.call( this );
-            this.options.defaults( defaults );
-            this.options( options );
-
-            this._distanceConstraints = [];
-            this._angleConstraints = [];
-        },
-
-        // extended
-        connect: function( world ){
-
-            var intg = world.integrator();
-
-            if ( intg && intg.name.indexOf('verlet') < 0 ){
-
-                throw 'The rigid constraint manager needs a world with a "verlet" compatible integrator.';
-            }
-
-            world.on('integrate:positions', this.resolve, this);
-        },
-
-        // extended
-        disconnect: function( world ){
-
-            world.off('integrate:positions', this.resolve, this);
-        },
-
-        /**
-         * VerletConstraintsBehavior#drop() -> this
-         *
-         * Remove all constraints
-         **/
-        drop: function(){
-
-            // drop the current constraints
-            this._distanceConstraints = [];
-            this._angleConstraints = [];
-            return this;
-        },
-
-        /**
-         * VerletConstraintsBehavior#distanceConstraint( bodyA, bodyB[, stiffness, targetLength] ) -> Object
-         * - bodyA (Body): First body
-         * - bodyB (Body): Second body
-         * - stiffness (Number): A number between 0 and 1 that represents the stiffness of the constraint. Defaults to: `0.5`
-         * - targetLength (Number): Target length. defaults to current distance between the bodies
-         * + (Object): The constraint data object
-         *
-         * Constrain two bodies to a target relative distance.
-         *
-         * Returns constraint data that can be used to remove the constraint later.
-         *
-         * - `.bodyA` and `.bodyB` are references to the bodies
-         * - `.type` is the type of constraint
-         * - `.id` is the string ID of the constraint
-         * - `.stiffness` is the stiffness
-         * - `.targetLength` is the target length
-         **/
-        distanceConstraint: function( bodyA, bodyB, stiffness, targetLength ){
-
-            var cst;
-
-            if (!bodyA || !bodyB){
-
-                return false;
-            }
-
-            cst = {
-                id: Physics.util.uniqueId('dis-constraint'),
-                type: 'dis',
-                bodyA: bodyA,
-                bodyB: bodyB,
-                stiffness: stiffness || 0.5,
-                targetLength: targetLength || bodyB.state.pos.dist( bodyA.state.pos )
-            };
-
-            cst.targetLengthSq = cst.targetLength * cst.targetLength;
-
-            this._distanceConstraints.push( cst );
-            return cst;
-        },
-
-        /**
-         * VerletConstraintsBehavior#angleConstraint( bodyA, bodyB, bodyC[, stiffness, targetAngle] ) -> Object
-         * - bodyA (Body): First body
-         * - bodyB (Body): Second body
-         * - bodyC (Body): Third body
-         * - stiffness (Number): A number between 0 and 1 that represents the stiffness of the constraint. Defaults to: `0.5`
-         * - targetAngle (Number): Target angle. Defaults to the current angle between bodies
-         * + (Object): The constraint data object
-         *
-         * Constrain three bodies to a target relative angle
-         *
-         * Returns constraint data that can be used to remove the constraint later.
-         *
-         * - `.bodyA`, `.bodyB`, and `.bodyC` are references to the bodies
-         * - `.type` is the type of constraint
-         * - `.id` is the string ID of the constraint
-         * - `.stiffness` is the stiffness
-         * - `.targetAngle` is the target angle
-         **/
-        angleConstraint: function( bodyA, bodyB, bodyC, stiffness, targetAngle ){
-
-            var cst;
-
-            if (!bodyA || !bodyB){
-
-                return false;
-            }
-
-            cst = {
-                id: Physics.util.uniqueId('ang-constraint'),
-                type: 'ang',
-                bodyA: bodyA,
-                bodyB: bodyB,
-                bodyC: bodyC,
-                stiffness: stiffness || 0.5,
-                targetAngle: targetAngle || bodyB.state.pos.angle2( bodyA.state.pos, bodyC.state.pos )
-            };
-
-            this._angleConstraints.push( cst );
-            return cst;
-        },
-
-        /**
-         * VerletConstraintsBehavior#remove( constraintData ) -> this
-         * VerletConstraintsBehavior#remove( constraintId ) -> this
-         * - constraintData (Object): The constraint data returned when creating a constraint
-         * - constraintId (String): The constraint id
-         *
-         * Remove a constraint
-         **/
-        remove: function( cstrOrId ){
-
-            var constraints
-                ,type
-                ,isObj
-                ,i
-                ,l
-                ;
-
-            isObj = Physics.util.isObject( cstrOrId );
-
-            type = (isObj) ? cstrOrId.type : cstrOrId.substr(0, 3);
-            constraints = ( type === 'ang' ) ? this._angleConstraints : this._distanceConstraints;
-
-            if ( isObj ){
-
-                for ( i = 0, l = constraints.length; i < l; ++i ){
-
-                    if ( constraints[ i ] === cstrOrId ){
-
-                        constraints.splice( i, 1 );
-                        return this;
-                    }
-                }
-            } else {
-
-                for ( i = 0, l = constraints.length; i < l; ++i ){
-
-                    if ( constraints[ i ].id === cstrOrId ){
-
-                        constraints.splice( i, 1 );
-                        return this;
-                    }
-                }
-            }
-
-            return this;
-        },
-
-        /** internal
-         * VerletConstraintsBehavior#resolveAngleConstraints( coef )
-         * - coef (Number): Coefficient for this resolution phase
-         *
-         * Resolve angle constraints.
-         **/
-        resolveAngleConstraints: function( coef ){
-
-            var constraints = this._angleConstraints
-                ,scratch = Physics.scratchpad()
-                ,trans = scratch.transform()
-                ,con
-                ,ang
-                ,corr
-                ,proportion
-                ,invMassSum
-                ;
-
-            for ( var i = 0, l = constraints.length; i < l; ++i ){
-
-                con = constraints[ i ];
-
-                ang = con.bodyB.state.pos.angle2( con.bodyA.state.pos, con.bodyC.state.pos );
-                corr = ang - con.targetAngle;
-
-                if (!corr){
-
-                    continue;
-
-                } else if (corr <= -Math.PI){
-
-                    corr += TWOPI;
-
-                } else if (corr >= Math.PI){
-
-                    corr -= TWOPI;
-                }
-
-                trans.setTranslation( con.bodyB.state.pos );
-
-                corr *= -coef * con.stiffness;
-
-                if ( con.bodyA.treatment === 'dynamic' && con.bodyB.treatment === 'dynamic' && con.bodyC.treatment === 'dynamic' ){
-                    invMassSum = 1 / (con.bodyA.mass + con.bodyB.mass + con.bodyC.mass);
-                }
-
-                if ( con.bodyA.treatment === 'dynamic' ){
-
-                    if ( con.bodyB.treatment === 'dynamic' && con.bodyC.treatment === 'dynamic' ){
-
-                        ang = corr * (con.bodyB.mass + con.bodyC.mass) * invMassSum;
-
-                    } else if ( con.bodyB.treatment !== 'dynamic' ){
-
-                        ang = corr * con.bodyC.mass / ( con.bodyC.mass + con.bodyA.mass );
-
-                    } else {
-
-                        ang = corr * con.bodyB.mass / ( con.bodyB.mass + con.bodyA.mass );
-                    }
-
-
-                    trans.setRotation( ang );
-                    con.bodyA.state.pos.translateInv( trans );
-                    con.bodyA.state.pos.rotate( trans );
-                    con.bodyA.state.pos.translate( trans );
-                }
-
-                if ( con.bodyC.treatment === 'dynamic' ){
-
-                    if ( con.bodyA.treatment === 'dynamic' && con.bodyB.treatment === 'dynamic' ){
-
-                        ang = -corr * (con.bodyB.mass + con.bodyA.mass) * invMassSum;
-
-                    } else if ( con.bodyB.treatment !== 'dynamic' ){
-
-                        ang = -corr * con.bodyA.mass / ( con.bodyC.mass + con.bodyA.mass );
-
-                    } else {
-
-                        ang = -corr * con.bodyB.mass / ( con.bodyB.mass + con.bodyC.mass );
-                    }
-
-                    trans.setRotation( ang );
-                    con.bodyC.state.pos.translateInv( trans );
-                    con.bodyC.state.pos.rotate( trans );
-                    con.bodyC.state.pos.translate( trans );
-                }
-
-                if ( con.bodyB.treatment === 'dynamic' ){
-
-                    if ( con.bodyA.treatment === 'dynamic' && con.bodyC.treatment === 'dynamic' ){
-
-                        ang = corr * (con.bodyA.mass + con.bodyC.mass) * invMassSum;
-
-                    } else if ( con.bodyA.treatment !== 'dynamic' ){
-
-                        ang = corr * con.bodyC.mass / ( con.bodyC.mass + con.bodyB.mass );
-
-                    } else {
-
-                        ang = corr * con.bodyA.mass / ( con.bodyA.mass + con.bodyC.mass );
-                    }
-
-                    // ang = corr;
-
-                    trans.setRotation( ang ).setTranslation( con.bodyA.state.pos );
-                    con.bodyB.state.pos.translateInv( trans );
-                    con.bodyB.state.pos.rotate( trans );
-                    con.bodyB.state.pos.translate( trans );
-
-                    trans.setTranslation( con.bodyC.state.pos );
-                    con.bodyB.state.pos.translateInv( trans );
-                    con.bodyB.state.pos.rotateInv( trans );
-                    con.bodyB.state.pos.translate( trans );
-                }
-
-                con.bodyA.sleepCheck();
-                con.bodyB.sleepCheck();
-                con.bodyC.sleepCheck();
-            }
-
-            scratch.done();
-        },
-
-        /** internal
-         * VerletConstraintsBehavior#resolveDistanceConstraints( coef )
-         * - coef (Number): Coefficient for this resolution phase
-         *
-         * Resolve distance constraints.
-         **/
-        resolveDistanceConstraints: function( coef ){
-
-            var constraints = this._distanceConstraints
-                ,scratch = Physics.scratchpad()
-                ,BA = scratch.vector()
-                ,con
-                ,len
-                ,corr
-                ,proportion
-                ;
-
-            for ( var i = 0, l = constraints.length; i < l; ++i ){
-
-                con = constraints[ i ];
-
-                // move constrained bodies to target length based on their
-                // mass proportions
-                BA.clone( con.bodyB.state.pos ).vsub( con.bodyA.state.pos );
-                len = BA.normSq() || Math.random() * 0.0001;
-                corr = coef * con.stiffness * ( len - con.targetLengthSq ) / len;
-
-                BA.mult( corr );
-                proportion = (con.bodyA.treatment !== 'dynamic' || con.bodyB.treatment !== 'dynamic') ? 1 : con.bodyB.mass / (con.bodyA.mass + con.bodyB.mass);
-
-                if ( con.bodyA.treatment === 'dynamic' ){
-
-                    if ( con.bodyB.treatment === 'dynamic' ){
-                        BA.mult( proportion );
-                    }
-
-                    con.bodyA.state.pos.vadd( BA );
-
-                    if ( con.bodyB.treatment === 'dynamic' ){
-                        BA.mult( 1 / proportion );
-                    }
-                }
-
-                if ( con.bodyB.treatment === 'dynamic' ){
-
-                    if ( con.bodyA.treatment === 'dynamic' ){
-                        BA.mult( 1 - proportion );
-                    }
-
-                    con.bodyB.state.pos.vsub( BA );
-                }
-
-                con.bodyA.sleepCheck();
-                con.bodyB.sleepCheck();
-            }
-
-            scratch.done();
-        },
-
-        /** internal
-         * VerletConstraintsBehavior#shuffleConstraints()
-         *
-         * Mix up the constraints.
-         **/
-        shuffleConstraints: function(){
-
-            this._distanceConstraints = Physics.util.shuffle( this._distanceConstraints );
-            this._angleConstraints = Physics.util.shuffle( this._angleConstraints );
-        },
-
-        /** internal
-         * VerletConstraintsBehavior#resolve()
-         *
-         * Resolve all constraints.
-         **/
-        resolve: function(){
-
-            var its = this.options.iterations
-                ,coef = 1 / its
-                ;
-
-            for (var i = 0; i < its; i++){
-
-                // this.shuffleConstraints();
-                this.resolveDistanceConstraints( coef );
-                this.resolveAngleConstraints( coef );
-            }
-        },
-
-        /**
-         * VerletConstraintsBehavior#getConstraints() -> Object
-         * + (Object): The object containing copied arrays of the constraints
-         *
-         * Get all constraints.
-         **/
-        getConstraints: function(){
-
-            return {
-                distanceConstraints: [].concat(this._distanceConstraints),
-                angleConstraints: [].concat(this._angleConstraints)
-            };
-        }
-    };
-});
-
-
-// ---
-// inside: src/integrators/improved-euler.js
-
-Physics.integrator('improved-euler', function( parent ){
-
-    return {
-        /**
-         * class ImprovedEuler < Integrator
-         *
-         * `Physics.integrator('improved-euler')`.
-         *
-         * The improved euler integrator.
-         **/
-
-        // extended
-        init: function( options ){
-
-            // call parent init
-            parent.init.call(this, options);
-        },
-
-        // extended
-        integrateVelocities: function( bodies, dt ){
-
-            // half the timestep squared
-            var drag = 1 - this.options.drag
-                ,body = null
-                ,state
-                ;
-
-            for ( var i = 0, l = bodies.length; i < l; ++i ){
-
-                body = bodies[ i ];
-                state = body.state;
-
-                // only integrate if the body isn't fixed
-                if ( body.treatment !== 'static' && !body.sleep( dt ) ){
-
-                    // Inspired from https://github.com/soulwire/Coffee-Physics
-                    // @licence MIT
-                    //
-                    // x += (v * dt) + (a * 0.5 * dt * dt)
-                    // v += a * dt
-
-
-                    // Scale force to mass.
-                    // state.acc.mult( body.massInv );
-
-                    // Remember velocity for future use.
-                    state.old.vel.clone( state.vel );
-
-                    // remember original acc
-                    state.old.acc.clone( state.acc );
-
-                    // Update velocity first so we can reuse the acc vector.
-                    // a *= dt
-                    // v += a ...
-                    state.vel.vadd( state.acc.mult( dt ) );
-
-                    // Apply "air resistance".
-                    if ( drag ){
-
-                        state.vel.mult( drag );
-                    }
-
-                    // Reset accel
-                    state.acc.zero();
-
-                    //
-                    // Angular components
-                    //
-
-                    state.old.angular.vel = state.angular.vel;
-                    state.angular.vel += state.angular.acc * dt;
-                    state.angular.acc = 0;
-
-                } else {
-                    // set the velocity and acceleration to zero!
-                    state.vel.zero();
-                    state.acc.zero();
-                    state.angular.vel = 0;
-                    state.angular.acc = 0;
-                }
-            }
-        },
-
-        // extended
-        integratePositions: function( bodies, dt ){
-
-            // half the timestep squared
-            var halfdtdt = 0.5 * dt * dt
-                ,body = null
-                ,state
-                // use cached vector instances
-                // so we don't need to recreate them in a loop
-                ,scratch = Physics.scratchpad()
-                ,vel = scratch.vector()
-                ,angVel
-                ;
-
-            for ( var i = 0, l = bodies.length; i < l; ++i ){
-
-                body = bodies[ i ];
-                state = body.state;
-
-                // only integrate if the body isn't fixed
-                if ( body.treatment !== 'static' && !body.sleep() ){
-
-
-                    // Store previous location.
-                    state.old.pos.clone( state.pos );
-
-                    // Update position.
-                    // ...
-                    // oldV *= dt
-                    // a *= 0.5 * dt
-                    // x += oldV + a
-                    vel.clone( state.old.vel );
-                    state.pos.vadd( vel.mult( dt ) ).vadd( state.old.acc.mult( halfdtdt ) );
-
-                    state.old.acc.zero();
-
-                    //
-                    // Angular components
-                    //
-
-                    state.old.angular.pos = state.angular.pos;
-                    state.angular.pos += state.old.angular.vel * dt + state.old.angular.acc * halfdtdt;
-                    state.old.angular.acc = 0;
-
-                }
-            }
-
-            scratch.done();
-        }
-    };
-});
-
-
-// ---
-// inside: src/integrators/velocity-verlet-alt.js
-
-Physics.integrator('velocity-verlet-alt', function( parent ){
-
-    // for this integrator we need to know if the object has been integrated before
-    // so let's add a mixin to bodies
-
-    Physics.body.mixin({
-
-        started: function( val ){
-            if ( val !== undefined ){
-                this._started = true;
-            }
-
-            return !!this._started;
-        }
-    });
-
-
-    return {
-        /**
-         * class VelocityVerlet < Integrator
-         *
-         * `Physics.integrator('velocity-verlet')`.
-         *
-         * The velocity-verlet integrator.
-         **/
-
-        // extended
-        init: function( options ){
-
-            // call parent init
-            parent.init.call(this, options);
-        },
-
-        // extended
-        integrateVelocities: function( bodies, dt ){
-
-            // half the timestep
-            var dtdt = dt * dt
-                ,drag = 1 - this.options.drag
-                ,body = null
-                ,state
-                ;
-
-            for ( var i = 0, l = bodies.length; i < l; ++i ){
-
-                body = bodies[ i ];
-                state = body.state;
-
-                // only integrate if the body isn't static
-                if ( body.treatment !== 'static' ){
-
-                    // v = v_prev + 0.5 * (a_prev + a) * dt
-                    // x = x_prev + v_prev * dt + 0.5 * a_prev * dt * dt
-
-                    // use the velocity in vel if the velocity has been changed manually
-                    if ( !body.started() ){
-
-                        // Set old vals on first integration
-                        state.old.acc.clone( state.acc );
-                        state.old.acc.mult( dt );
-                        state.old.vel.clone( state.vel ).vsub( state.old.acc );
-                        state.old.acc.mult( 1/dt );
-                    }
-
-                    // Apply "air resistance".
-                    if ( drag ){
-
-                        state.vel.mult( drag );
-                    }
-
-                    // Apply acceleration
-                    // v += 0.5 * (a_prev + a) * dt
-                    state.vel.vadd( state.old.acc.vadd( state.acc ).mult( 0.5 * dt ) );
-
-                    // Reset accel
-                    // state.acc.zero();
-
-                    //
-                    // Angular components
-                    //
-
-                    if ( !body.started() ){
-
-                        // Set old vals on first integration
-                        state.old.angular.acc = state.angular.acc;
-                        state.old.angular.vel = state.angular.vel - state.old.angular.acc * dt;
-                    }
-
-                    state.angular.vel += 0.5 * (state.angular.acc + state.old.angular.acc) * dt;
-                    state.angular.acc = 0;
-
-                    body.started( true );
-
-                } else {
-                    // set the velocity and acceleration to zero!
-                    state.vel.zero();
-                    state.acc.zero();
-                    state.angular.vel = 0;
-                    state.angular.acc = 0;
-                }
-            }
-        },
-
-        // extended
-        integratePositions: function( bodies, dt ){
-
-            // half the timestep
-            var dtdt = dt * dt
-                ,body = null
-                ,state
-                ;
-
-            for ( var i = 0, l = bodies.length; i < l; ++i ){
-
-                body = bodies[ i ];
-                state = body.state;
-
-                // only integrate if the body isn't static
-                if ( body.treatment !== 'static' ){
-
-                    // x = x_prev + v_prev * dt + 0.5 * a_prev * dt * dt
-
-                    // Store old position.
-                    // xold = x
-                    state.old.pos.clone( state.pos );
-
-                    state.old.vel.mult( dt );
-                    state.old.acc.mult( 0.5 * dtdt );
-                    state.pos.vadd( state.old.vel ).vadd( state.old.acc );
-
-                    // store calculated velocity
-                    state.old.vel.clone( state.vel );
-
-                    // store old acc
-                    state.old.acc.clone( state.acc );
-
-                    // Reset accel
-                    state.acc.zero();
-
-                    //
-                    // Angular components
-                    //
-                    state.old.angular.pos = state.angular.pos;
-
-                    state.angular.pos += state.angular.vel * dt + 0.5 * state.old.angular.acc * dtdt;
-                    state.old.angular.vel = state.angular.vel;
-                    state.old.angular.acc = state.angular.acc;
-                    state.angular.acc = 0;
-                }
-            }
-        }
-    };
-});
-
-
-// ---
-// inside: src/integrators/velocity-verlet.js
-
-Physics.integrator('velocity-verlet', function( parent ){
-
-    // for this integrator we need to know if the object has been integrated before
-    // so let's add a mixin to bodies
-
-    Physics.body.mixin({
-
-        started: function( val ){
-            if ( val !== undefined ){
-                this._started = true;
-            }
-
-            return !!this._started;
-        }
-    });
-
-
-    return {
-        /**
-         * class VelocityVerlet < Integrator
-         *
-         * `Physics.integrator('velocity-verlet')`.
-         *
-         * The velocity-verlet integrator.
-         **/
-
-        // extended
-        init: function( options ){
-
-            // call parent init
-            parent.init.call(this, options);
-        },
-
-        /**
-         * Integrator#integrate( bodies, dt ) -> this
-         * - bodies (Array): List of bodies to integrate
-         * - dt (Number): Timestep size
-         *
-         * Integrate bodies by timestep.
-         *
-         * Will emit `integrate:velocities` and `integrate:positions`
-         * events on the world.
-         **/
-        integrate: function( bodies, dt ){
-
-            var world = this._world;
-
-            this.integratePositions( bodies, dt );
-
-            if ( world ){
-                world.emit('integrate:positions', {
-                    bodies: bodies,
-                    dt: dt
-                });
-            }
-
-            this.integrateVelocities( bodies, dt );
-
-            if ( world ){
-                world.emit('integrate:velocities', {
-                    bodies: bodies,
-                    dt: dt
-                });
-            }
-
-            return this;
-        },
-
-        // extended
-        integrateVelocities: function( bodies, dt ){
-
-            // half the timestep
-            var dtdt = dt * dt
-                ,drag = 1 - this.options.drag
-                ,body = null
-                ,state
-                ;
-
-            for ( var i = 0, l = bodies.length; i < l; ++i ){
-
-                body = bodies[ i ];
-                state = body.state;
-
-                // only integrate if the body isn't static
-                if ( body.treatment !== 'static' && !body.sleep() ){
-
-                    // v = v_prev + 0.5 * (a_prev + a) * dt
-                    // x = x_prev + v_prev * dt + 0.5 * a_prev * dt * dt
-
-                    // Apply "air resistance".
-                    if ( drag ){
-
-                        state.vel.mult( drag );
-                    }
-
-                    // Apply acceleration
-                    // v += 0.5 * (a_prev + a) * dt
-                    state.old.vel.clone( state.vel );
-                    state.vel.vadd( state.old.acc.vadd( state.acc ).mult( 0.5 * dt ) );
-
-                    // Reset accel
-                    state.old.acc.clone( state.acc );
-                    state.acc.zero();
-
-                    //
-                    // Angular components
-                    //
-
-                    state.old.angular.vel = state.angular.vel;
-                    state.old.angular.acc = state.angular.acc;
-
-                    state.angular.vel += 0.5 * (state.angular.acc + state.old.angular.acc) * dt;
-
-                    state.angular.acc = 0;
-
-                    body.started( true );
-
-                } else {
-                    // set the velocity and acceleration to zero!
-                    state.vel.zero();
-                    state.acc.zero();
-                    state.angular.vel = 0;
-                    state.angular.acc = 0;
-                }
-            }
-        },
-
-        // extended
-        integratePositions: function( bodies, dt ){
-
-            // half the timestep
-            var dtdt = dt * dt
-                ,body = null
-                ,state
-                ;
-
-            for ( var i = 0, l = bodies.length; i < l; ++i ){
-
-                body = bodies[ i ];
-                state = body.state;
-
-                // only integrate if the body isn't static
-                if ( body.treatment !== 'static' && !body.sleep( dt ) ){
-
-                    // x = x_prev + v_prev * dt + 0.5 * a_prev * dt * dt
-
-                    // use the velocity in vel if the velocity has been changed manually
-                    if ( !body.started() ){
-
-                        // Set old vals on first integration
-                        state.old.acc.clone( state.acc );
-                        state.old.acc.mult( dt );
-                        state.old.vel.clone( state.vel ).vsub( state.old.acc );
-                        state.old.acc.mult( 1/dt );
-                    }
-
-                    // Store old position.
-                    // xold = x
-                    state.old.pos.clone( state.pos );
-
-                    state.old.vel.mult( dt );
-                    state.old.acc.mult( 0.5 * dtdt );
-                    state.pos.vadd( state.old.vel ).vadd( state.old.acc );
-
-                    // revert
-                    state.old.vel.mult( 1/dt );
-                    state.old.acc.mult( 2 / dtdt );
-
-                    //
-                    // Angular components
-                    //
-
-                    if ( !body.started() ){
-
-                        // Set old vals on first integration
-                        state.old.angular.acc = state.angular.acc;
-                        state.old.angular.vel = state.angular.vel - state.old.angular.acc * dt;
-                    }
-
-                    state.old.angular.pos = state.angular.pos;
-
-                    state.angular.pos += state.angular.vel * dt + 0.5 * state.old.angular.acc * dtdt;
-                }
-            }
-        }
-    };
-});
-
-
-// ---
-// inside: src/renderers/canvas.js
-
 /**
  * class CanvasRenderer < Renderer
  *
@@ -11033,11 +10795,6 @@ Physics.renderer('canvas', function( proto ){
         }
     };
 });
-
-
-// ---
-// inside: src/renderers/dom.js
-
 /**
  * class DomRenderer < Renderer
  *
@@ -11320,11 +11077,421 @@ Physics.renderer('dom', function( proto ){
         }
     };
 });
+/*
+ * @requires renderers/canvas
+ */
+/**
+ * class DebugRenderer < Renderer
+ *
+ * Physics.renderer('debug')
+ *
+ * Extends canvas renderer with special debugging functionality.
+ *
+ * Additional config options:
+ *
+ * - metaEl: HTMLElement to write meta information like FPS and IPF into. (default: autogenerated)
+ * - offset: Offset the shapes by this amount. (default: `{ x: 0, y: 0 }`)
+ * - styles: Styles to use to draw the shapes. (see below)
+ * - drawAABB: whether or not to draw bounding boxes. (default: `true`)
+ * - drawRealPosition: whether or not to draw the non-interpolated position of bodies. (default: `false`)
+ * - drawIntervals: whether or not to draw the broadphase (sweep-prune) intervals. (default: `false`)
+ * - drawContacts: whether or not to draw contact points. (default: `false`)
+ * - drawSleepState: whether or not to highlight sleeping bodies. (default: `false`)
+ * - drawBodyState: whether or not to show body position and velocity. (default: `false`)
+ * - aabbColor: the color of AABBs
+ * - realBodyStyle: styles used to draw the image of the body at its true non-interpolated position
+ * - intervalMinColor: color of interval minima
+ * - intervalMaxColor: color of interval maxima
+ * - mtvColor: color of minimum transit vector for contacts (overlaps)
+ * - contactColor: color of contact points
+ *
+ * The styles property should contain _default_ styles for each shape you want to draw.
+ *
+ * Example:
+ *
+ * ```javascript
+ * styles: {
+ *
+ *    'circle' : {
+ *        strokeStyle: '#542437',
+ *        lineWidth: 1,
+ *        fillStyle: '#542437',
+ *        angleIndicator: 'white'
+ *    },
+ *
+ *    'convex-polygon' : {
+ *        strokeStyle: '#542437',
+ *        lineWidth: 1,
+ *        fillStyle: '#542437',
+ *        angleIndicator: 'white'
+ *    }
+ * }
+ * ```
+ **/
+Physics.renderer('debug', 'canvas', function( parent, proto ){
 
+    if ( !document ){
+        // must be in node environment
+        return {};
+    }
 
-// ---
-// inside: src/renderers/pixi-renderer.js
+    function format( num ){
+        return (num >= 0 ? ' ' : '') + num.toPrecision(2);
+    }
 
+    var defaults = {
+
+        // the element to place meta data into
+        metaEl: null,
+        offset: { x: 0, y: 0 },
+        // draw aabbs of bodies for debugging
+        drawAABB: true,
+        drawRealPosition: false,
+        drawIntervals: false,
+        drawContacts: false,
+        drawSleepState: false,
+        drawBodyState: false,
+
+        // *** colors
+        // color of the aabbs
+        aabbColor: 'rgba(0, 0, 255, 0.1)',
+        // styles used to draw the image of the body at its true non-interpolated position
+        realBodyStyle: 'rgba(255, 0, 0, 0.5)',
+        // colors for intervals
+        intervalMinColor: 'rgba( 0, 0, 200, 0.1 )',
+        intervalMaxColor: 'rgba( 200, 0, 0, 0.1 )',
+
+        // contacts
+        mtvColor: '#c00',
+        contactColor: '#0c0'
+    };
+
+    return {
+
+        // extended
+        init: function( options ){
+
+            var self = this;
+
+            // call parent init
+            parent.init.call(this, options);
+
+            this.options.defaults( defaults, true );
+            this.options( options, true );
+
+            // init debug layer
+            this.addLayer('debug', null, {
+                zIndex: 2
+            });
+
+            this.layer('debug').render = function(){
+
+                var intr, i, l, cols, xy;
+
+                this.el.width = this.el.width;
+
+                if ( self.options.drawIntervals && self._intervals ){
+                    for ( xy = 0; xy < 2; xy++ ){
+                        intr = self._intervals[ xy ];
+                        for ( i = 0, l = intr.length; i < l; i++ ){
+
+                            self.drawInterval( intr[ i ], this.ctx );
+                        }
+                    }
+                }
+
+                if ( self.options.drawContacts && self._collisions ){
+                    cols = self._collisions;
+                    for ( i = 0, l = cols.length; i < l; i++ ){
+                        self.drawContact( cols[ i ], this.ctx );
+                    }
+                }
+            };
+
+            if ( window.dat ){
+                this.initGui();
+            }
+        },
+
+        // extended
+        connect: function( world ){
+
+            world.on('sweep-prune:intervals', this.storeIntervals, this );
+            world.on('collisions:detected', this.storeCollisions, this );
+
+            this.updateGui();
+        },
+
+        // extended
+        disconnect: function( world ){
+
+            world.off('sweep-prune:intervals', this.storeIntervals, this );
+            world.off('collisions:detected', this.storeCollisions, this );
+
+        },
+
+        storeIntervals: function( intervals ){
+
+            this._intervals = intervals;
+        },
+
+        storeCollisions: function( data ){
+
+            this._collisions = data.collisions;
+        },
+
+        reset: function(){
+
+            this._intervals = false;
+            this._collisions = false;
+        },
+
+        drawInterval: function( intr, ctx ){
+
+            var scratch = Physics.scratchpad()
+                ,opts = this.options
+                ,x = intr.tracker.body.state.pos.x + intr.tracker.body.offset.x
+                ,y = intr.tracker.body.state.pos.y + intr.tracker.body.offset.y
+                ,from = scratch.vector().set( intr.val.x, 0 )
+                ,to = scratch.vector().set( intr.val.x, y )
+                ;
+
+            this.drawLine( from, to, opts[ intr.type ? 'intervalMaxColor' : 'intervalMinColor' ], ctx );
+            this.drawCircle( from.x, from.y, 4, opts[ intr.type ? 'intervalMaxColor' : 'intervalMinColor' ], ctx );
+
+            from.set( 0, intr.val.y );
+            to.set( x, intr.val.y );
+
+            this.drawLine( from, to, opts[ intr.type ? 'intervalMaxColor' : 'intervalMinColor' ], ctx );
+            this.drawCircle( from.x, from.y, 4, opts[ intr.type ? 'intervalMaxColor' : 'intervalMinColor' ], ctx );
+
+            scratch.done();
+        },
+
+        drawContact: function( c, ctx ){
+
+            var scratch = Physics.scratchpad()
+                ,from = scratch.vector().clone( c.pos ).vadd( c.bodyA.state.pos )
+                ,to = scratch.vector().clone( from ).vsub( scratch.vector().clone( c.mtv ) )
+                ,opts = this.options
+                ;
+
+            this.drawLine( from, to, opts.mtvColor, ctx );
+            this.drawCircle( from.x, from.y, 2, opts.contactColor, ctx );
+
+            scratch.done();
+        },
+
+        // init the dat.gui settings
+        initGui: function(){
+
+            var self = this
+                ,gui = this.gui = new window.dat.GUI({ autoPlace: false })
+                ,op = this.options
+                ,getset
+                ,f
+                ;
+
+            getset = {
+                get timestep(){
+                    return self._world ? self._world.timestep() : 6;
+                }
+                ,set timestep( dt ){
+                    if ( self._world ) {
+                        self._world.timestep( dt );
+                    }
+                }
+                ,get warp(){
+                    return self._world ? self._world.warp() : 1;
+                }
+                ,set warp( w ){
+                    if ( self._world ) {
+                        self._world.warp( w );
+                    }
+                }
+                ,get maxIPF(){
+                    return self._world ? self._world.options.maxIPF : 16;
+                }
+                ,set maxIPF( m ){
+                    if ( self._world ){
+                        self._world.options({ maxIPF: m });
+                    }
+                }
+                ,get sleepDisabled(){
+                    return self._world ? self._world.options.sleepDisabled : false;
+                }
+                ,set sleepDisabled( t ){
+                    if ( self._world ){
+                        self._world.options.sleepDisabled = t;
+                        if ( t ){
+                            self._world.wakeUpAll();
+                        }
+                    }
+                }
+                ,get sleepTimeLimit(){
+                    return self._world ? self._world.options.sleepTimeLimit : 500;
+                }
+                ,set sleepTimeLimit( t ){
+                    if ( self._world ){
+                        self._world.options.sleepTimeLimit = t;
+                    }
+                }
+                ,get sleepSpeedLimit(){
+                    return self._world ? self._world.options.sleepSpeedLimit : 0.005;
+                }
+                ,set sleepSpeedLimit( t ){
+                    if ( self._world ){
+                        self._world.options.sleepSpeedLimit = t;
+                    }
+                }
+                ,get sleepVarianceLimit(){
+                    return self._world ? self._world.options.sleepVarianceLimit : 0.2;
+                }
+                ,set sleepVarianceLimit( t ){
+                    if ( self._world ){
+                        self._world.options.sleepVarianceLimit = t;
+                    }
+                }
+                ,get integrator(){
+                    return self._world ? self._world.integrator().name : 'verlet';
+                }
+                ,set integrator( t ){
+                    var intr;
+                    if ( self._world ){
+                        intr = self._world.integrator();
+                        self._world.integrator( Physics.integrator(t, Physics.util.extend({}, intr, null)) );
+                    }
+                }
+            };
+
+            function pauseWorld(){
+                if ( self._world ){
+                    if ( self._world.isPaused() ){
+                        self._world.unpause();
+                    } else {
+                        self._world.pause();
+                    }
+                }
+            }
+
+            f = gui.addFolder( 'General' );
+            f.add( getset, 'integrator', [ 'improved-euler', 'verlet', 'velocity-verlet' ]);
+            f.add( getset, 'timestep', 1, 20).step( 1 );
+            f.add( getset, 'maxIPF', 1, 100).step( 1 );
+            f.add( getset, 'warp', 0.01, 2);
+            f.add( getset, 'sleepDisabled');
+            f.add( getset, 'sleepTimeLimit', 1, 10000).step( 10 );
+            f.add( getset, 'sleepSpeedLimit', 0.001, 1);
+            f.add( getset, 'sleepVarianceLimit', 0.01, 1);
+            f.add( { pause: pauseWorld }, 'pause');
+            f.open();
+
+            f = gui.addFolder( 'Draw Options' );
+            f.add( op, 'drawAABB' );
+            f.add( op, 'drawRealPosition' );
+            f.add( op, 'drawIntervals' );
+            f.add( op, 'drawContacts' );
+            f.add( op, 'drawSleepState' );
+            f.add( op, 'drawBodyState' );
+            f.open();
+
+            f = gui.addFolder( 'Colors' );
+            f.addColor( op, 'aabbColor' );
+            f.addColor( op, 'realBodyStyle' );
+            f.addColor( op, 'intervalMinColor' );
+            f.addColor( op, 'intervalMaxColor' );
+            f.addColor( op, 'mtvColor' );
+            f.addColor( op, 'contactColor' );
+
+            gui.domElement.style.zIndex = '100';
+            gui.domElement.style.position = 'absolute';
+            gui.domElement.style.top = '0';
+            gui.domElement.style.left = '0';
+            this.el.parentNode.appendChild( gui.domElement );
+        },
+
+        // update the dat.gui parameters
+        updateGui: function(){
+            var gui = this.gui;
+            // Iterate over all controllers
+            for (var i in gui.__controllers) {
+                gui.__controllers[i].updateDisplay();
+            }
+        },
+
+        // extended
+        drawBody: function( body, view, ctx, offset ){
+
+            var pos = body.state.pos
+                ,os = body.offset
+                ,v = body.state.vel
+                ,t = this._interpolateTime || 0
+                ,x
+                ,y
+                ,ang
+                ,aabb
+                ;
+
+            offset = offset || this.options.offset;
+            ctx = ctx || this.ctx;
+
+            // interpolate positions
+            x = pos._[0] + offset.x + v._[0] * t;
+            y = pos._[1] + offset.y + v._[1] * t;
+            ang = body.state.angular.pos + body.state.angular.vel * t;
+
+            ctx.save();
+            ctx.translate( x, y );
+            ctx.rotate( ang );
+            this.drawCircle( 0, 0, 2, 'red' );
+            ctx.translate( os.x, os.y );
+            ctx.drawImage(view, -view.width/2, -view.height/2, view.width, view.height);
+            ctx.restore();
+
+            if ( this.options.drawAABB ){
+                aabb = body.aabb();
+                // draw bounding boxes
+                this.drawRect( aabb.x, aabb.y, 2 * aabb.hw, 2 * aabb.hh, this.options.aabbColor );
+            }
+
+            if ( this.options.drawRealPosition ){
+                // draw the non-interpolated body position
+                body._debugView = body._debugView || this.createView(body.geometry, this.options.realBodyStyle);
+                ctx.save();
+                ctx.translate(pos.x + offset.x, pos.y + offset.y);
+                ctx.rotate(body.state.angular.pos);
+                ctx.translate( os.x, os.y );
+                ctx.drawImage(body._debugView, -body._debugView.width * 0.5, -body._debugView.height * 0.5);
+                ctx.restore();
+            }
+
+            if ( this.options.drawSleepState && body.sleep() ){
+                aabb = aabb || body.aabb();
+                body._sleepView = body._sleepView || this.createView(body.geometry, 'rgba(100,100,100,0.3)');
+                ctx.save();
+                ctx.globalCompositeOperation = 'color';
+                ctx.translate( x, y );
+                ctx.rotate( ang );
+                ctx.translate( os.x, os.y );
+                ctx.drawImage(body._sleepView, -view.width/2, -view.height/2, view.width, view.height);
+                // ctx.globalCompositeOperation = '';
+                ctx.restore();
+            }
+
+            if ( this.options.drawBodyState ){
+                ctx.strokeStyle = 'black';
+                ctx.shadowColor = '#fff';
+                ctx.shadowBlur = 4;
+                ctx.font = '12px monospace';
+                ctx.strokeText('r: ('+x.toFixed(0)+', '+y.toFixed(0)+')', x, y-8);
+                ctx.strokeText('v: ('+format(v.x)+', '+format(v.y)+')', x, y+12);
+                ctx.strokeText('o: ('+format(os.x)+', '+format(os.y)+')', x, y+26);
+                ctx.shadowBlur = 0;
+                ctx.shadowColor = '';
+            }
+        }
+    };
+});
 /*
  * @requires pixi.js
  */
@@ -11954,10 +12121,5 @@ Physics.renderer('pixi', function( parent ){
         }
     };
 });
-
-
-// ---
-// inside: src/outro.js
-
 return Physics;
 }));

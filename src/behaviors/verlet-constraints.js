@@ -345,7 +345,7 @@ Physics.behavior('verlet-constraints', function( parent ){
                 // move constrained bodies to target length based on their
                 // mass proportions
                 BA.clone( con.bodyB.state.pos ).vsub( con.bodyA.state.pos );
-                len = BA.normSq() || Math.random() * 0.0001;
+                len = BA.normSq() || 0.0001;
                 corr = coef * con.stiffness * ( len - con.targetLengthSq ) / len;
 
                 BA.mult( corr );

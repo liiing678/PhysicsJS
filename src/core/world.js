@@ -160,6 +160,7 @@
             this._integrator = null;
             this._renderer = null;
             this._paused = false;
+            this._justUnpaused = false;
             this._warp = 1;
             this._time = 0;
 
@@ -662,14 +663,25 @@
                 ;
 
             // if it's paused, don't step
-            // or if it's the first step...
-            if ( this._paused || this._animTime === undefined ){
-                this._animTime = now || this._animTime || Physics.util.ticker.now();
-
-                if ( !this._paused ){
-                    this.emit('step', meta);
-                }
+            if ( this._paused ){
+                // do not update _animTime during pause so the first
+                // post-resume step uses the last completed pre-pause state
                 return this;
+            }
+
+            // if it's the first step, just initialize timing
+            if ( this._animTime === undefined ){
+                this._animTime = now || Physics.util.ticker.now();
+                this.emit('step', meta);
+                return this;
+            }
+
+            // first step after unpause: use exactly one animDt worth of time
+            // regardless of how long the pause was, so the completed
+            // pre-pause state is the only input to this step
+            if ( this._justUnpaused ){
+                this._animTime = (now || (this._animTime + animDt)) - animDt;
+                this._justUnpaused = false;
             }
 
             // new time is specified, or just one iteration ahead
@@ -779,6 +791,9 @@
         unpause: function(){
 
             this._paused = false;
+            // flag that the next step is the first after unpause
+            // so it uses exactly one animDt regardless of pause duration
+            this._justUnpaused = true;
             this.emit('unpause');
             return this;
         },

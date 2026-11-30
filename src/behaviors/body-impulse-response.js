@@ -321,7 +321,9 @@ Physics.behavior('body-impulse-response', function( parent ){
                 }
 
                 b.state.pos.vadd( b._mtvTotal );
-                b.state.old.pos.vadd( b._mtvTotal );
+                if ( b.state.old.pos ){
+                    b.state.old.pos.vadd( b._mtvTotal );
+                }
                 b._oldmtvTotal.swap( b._mtvTotal );
                 b._mtvTotal.zero();
             }
