@@ -142,12 +142,12 @@ Physics.behavior('body-collision-detection', function( parent ){
             // while there's still an overlap (or we don't have a positive distance)
             // and the support margins aren't bigger than the shapes...
             // search for the distance data
-            while ( (result.overlap || result.distance === 0) && (support.marginA < dimA || support.marginB < dimB) ){
-                if ( support.marginA < dimA ){
-                    support.marginA += inc;
+            while ( (result.overlap || result.distance === 0) && (support.marginA + inc < dimA || support.marginB + inc < dimB) ){
+                if ( support.marginA + inc < dimA ){
+                    support.marginA = Math.min(support.marginA + inc, dimA - inc);
                 }
-                if ( support.marginB < dimB ){
-                    support.marginB += inc;
+                if ( support.marginB + inc < dimB ){
+                    support.marginB = Math.min(support.marginB + inc, dimB - inc);
                 }
 
                 result = Physics.gjk(support, d);
